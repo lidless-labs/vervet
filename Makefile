@@ -94,7 +94,7 @@ install-frontend:
 	@echo "✓ Frontend dependencies installed"
 
 # Linting
-lint: lint-backend lint-frontend
+lint: lint-backend
 	@echo "✓ Linting complete"
 
 lint-backend:
@@ -103,6 +103,7 @@ lint-backend:
 	ruff check api tests
 	@command -v mypy >/dev/null 2>&1 && mypy api/ || echo "mypy not installed, skipping"
 
+# Requires a typescript-eslint version that supports the locked TypeScript; tracked separately.
 lint-frontend:
 	@echo "Linting frontend code..."
 	npm run lint
