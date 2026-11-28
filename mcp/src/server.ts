@@ -1,6 +1,20 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createTools, type Fetcher } from "./tools.js";
 
+export function validateVervetUrl(value: string | undefined): string {
+  const input = (value ?? "http://localhost:8000").trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(input);
+  } catch {
+    throw new Error("VERVET_URL must be a valid absolute HTTP or HTTPS URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("VERVET_URL must use the HTTP or HTTPS protocol");
+  }
+  return parsed.toString().replace(/\/+$/, "");
+}
+
 export function createServer(url: string, apiKey: string | undefined, timeout: number, fetcher?: Fetcher): McpServer {
   const server = new McpServer({ name: "vervet", version: "0.1.0" });
   for (const tool of createTools(url, apiKey, timeout, fetcher)) {
