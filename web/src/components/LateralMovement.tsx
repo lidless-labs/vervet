@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 
@@ -24,8 +25,8 @@ const LateralMovement: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      await fetch(`${API}/api/v1/lateral/analyze`, { method: 'POST' });
-      const [dRes, sRes] = await Promise.all([fetch(`${API}/api/v1/lateral/detections`), fetch(`${API}/api/v1/lateral/stats`)]);
+      await apiFetchResponse(`${API}/api/v1/lateral/analyze`, { method: 'POST' });
+      const [dRes, sRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/lateral/detections`), apiFetchResponse(`${API}/api/v1/lateral/stats`)]);
       setDetections((await dRes.json()).detections || []);
       setStats(await sRes.json());
     } finally { setLoading(false); }

@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useState } from 'react';
 import RuleBuilder, { RuleDraft } from '../../../components/RuleBuilder';
 import SigmaImport from '../../../components/SigmaImport';
@@ -33,7 +34,7 @@ const Rules: React.FC = () => {
   const [selectedTemplate, setSelectedTemplate] = useState<number>(0);
 
   const fetchRules = async () => {
-    const res = await fetch(`${API_BASE}/api/v1/rules`);
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/rules`);
     if (!res.ok) return;
     const data = await res.json();
     setRules(data.rules || []);
@@ -44,7 +45,7 @@ const Rules: React.FC = () => {
   }, []);
 
   const saveRule = async (draft: RuleDraft) => {
-    await fetch(`${API_BASE}/api/v1/rules`, {
+    await apiFetchResponse(`${API_BASE}/api/v1/rules`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(draft),
@@ -53,20 +54,20 @@ const Rules: React.FC = () => {
   };
 
   const testRule = async (draft: RuleDraft) => {
-    const createRes = await fetch(`${API_BASE}/api/v1/rules`, {
+    const createRes = await apiFetchResponse(`${API_BASE}/api/v1/rules`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...draft, enabled: false }),
     });
     const created = await createRes.json();
-    const testRes = await fetch(`${API_BASE}/api/v1/rules/${created.id}/test`, { method: 'POST' });
+    const testRes = await apiFetchResponse(`${API_BASE}/api/v1/rules/${created.id}/test`, { method: 'POST' });
     const testData = await testRes.json();
-    await fetch(`${API_BASE}/api/v1/rules/${created.id}`, { method: 'DELETE' });
+    await apiFetchResponse(`${API_BASE}/api/v1/rules/${created.id}`, { method: 'DELETE' });
     return testData;
   };
 
   const toggleEnabled = async (rule: RuleItem) => {
-    await fetch(`${API_BASE}/api/v1/rules/${rule.id}`, {
+    await apiFetchResponse(`${API_BASE}/api/v1/rules/${rule.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: !rule.enabled }),
@@ -75,12 +76,12 @@ const Rules: React.FC = () => {
   };
 
   const deleteRule = async (ruleId: string) => {
-    await fetch(`${API_BASE}/api/v1/rules/${ruleId}`, { method: 'DELETE' });
+    await apiFetchResponse(`${API_BASE}/api/v1/rules/${ruleId}`, { method: 'DELETE' });
     await fetchRules();
   };
 
   const runTest = async (ruleId: string) => {
-    await fetch(`${API_BASE}/api/v1/rules/${ruleId}/test`, { method: 'POST' });
+    await apiFetchResponse(`${API_BASE}/api/v1/rules/${ruleId}/test`, { method: 'POST' });
     await fetchRules();
   };
 

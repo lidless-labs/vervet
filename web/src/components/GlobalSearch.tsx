@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * GlobalSearch: Ctrl+K searchbar with dropdown results.
  */
@@ -53,7 +54,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = () => {
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/search?q=${encodeURIComponent(q)}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/search?q=${encodeURIComponent(q)}`);
       if (requestId !== latestRequestIdRef.current) return;
       if (res.ok) {
         setResults(await res.json());

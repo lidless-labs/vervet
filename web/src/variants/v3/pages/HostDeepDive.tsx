@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -39,7 +40,7 @@ const HostDeepDive: React.FC = () => {
     (async () => {
       try {
         setLoading(true);
-        const res = await fetch(`${API_BASE}/api/v1/hosts/${encodeURIComponent(ip)}/deep-dive`);
+        const res = await apiFetchResponse(`${API_BASE}/api/v1/hosts/${encodeURIComponent(ip)}/deep-dive`);
         if (!res.ok) throw new Error('Failed to load deep dive');
         setData(await res.json());
       } catch (err) {

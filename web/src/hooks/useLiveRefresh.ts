@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * Live events store: manages auto-refresh state for dashboard.
  * Handles polling, backoff on failures, and event deduplication.
@@ -100,7 +101,7 @@ export function useLiveRefresh(initialEnabled: boolean = true): UseLiveRefreshRe
         url.searchParams.set('since', since);
       }
 
-      const response = await fetch(url.toString());
+      const response = await apiFetchResponse(url.toString());
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }

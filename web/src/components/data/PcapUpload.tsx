@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
+import { apiFetchResponse } from '../../api/client';
 
 const MAX_SIZE_BYTES = 100 * 1024 * 1024;
 const API_BASE = import.meta.env.VITE_API_URL || '';
-const AUTH_TOKEN = import.meta.env.VITE_API_TOKEN || '';
 
 type UploadState = 'idle' | 'uploading' | 'parsing' | 'analyzing' | 'done' | 'error';
 
@@ -53,60 +53,37 @@ const PcapUpload: React.FC<PcapUploadProps> = ({ onComplete }) => {
     setError(null);
     setStats(null);
 
-    await new Promise<void>((resolve) => {
+    try {
       const form = new FormData();
       form.append('file', file);
-
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${API_BASE}/api/ingest/pcap`);
-      if (AUTH_TOKEN) {
-        xhr.setRequestHeader('Authorization', `Bearer ${AUTH_TOKEN}`);
-      }
-
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          setProgress(Math.round((event.loaded / event.total) * 100));
+      const response = await apiFetchResponse(`${API_BASE}/api/ingest/pcap`, { method: 'POST', body: form });
+      if (!response.ok) {
+        let message = 'Upload failed.';
+        try {
+          const payload = await response.json();
+          message = payload.detail || message;
+          if (response.status === 501) message = 'tshark is not installed on the backend server.';
+        } catch {
+          // Keep the generic upload error when the response is not JSON.
         }
-      };
-
-      xhr.onload = async () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          setState('parsing');
-          setProgress(100);
-          await new Promise((r) => setTimeout(r, 300));
-          setState('analyzing');
-          await new Promise((r) => setTimeout(r, 300));
-
-          const payload = JSON.parse(xhr.responseText);
-          const ingestStats = payload.stats as IngestStats;
-          setStats(ingestStats);
-          setState('done');
-          onComplete?.(ingestStats);
-        } else {
-          let message = 'Upload failed.';
-          try {
-            const payload = JSON.parse(xhr.responseText);
-            message = payload.detail || message;
-            if (xhr.status === 501) {
-              message = 'tshark is not installed on the backend server.';
-            }
-          } catch {
-            // noop
-          }
-          setState('error');
-          setError(message);
-        }
-        resolve();
-      };
-
-      xhr.onerror = () => {
         setState('error');
-        setError('Network error while uploading file.');
-        resolve();
-      };
-
-      xhr.send(form);
-    });
+        setError(message);
+        return;
+      }
+      setProgress(100);
+      setState('parsing');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      setState('analyzing');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      const payload = await response.json();
+      const ingestStats = payload.stats as IngestStats;
+      setStats(ingestStats);
+      setState('done');
+      onComplete?.(ingestStats);
+    } catch {
+      setState('error');
+      setError('Network error while uploading file.');
+    }
   };
 
   const onDrop = (event: React.DragEvent<HTMLDivElement>) => {

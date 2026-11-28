@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -143,7 +144,7 @@ const Dashboard: React.FC = () => {
       setLoading(true);
       try {
         const safeFetch = async (url: string) => {
-          const res = await fetch(url);
+          const res = await apiFetchResponse(url);
           if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
           return res.json();
         };

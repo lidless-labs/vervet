@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * Live Capture Component - Start/stop/manage packet capture sessions.
  */
@@ -59,7 +60,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
 
   const fetchInterfaces = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/capture/interfaces`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/capture/interfaces`);
       if (res.ok) {
         const data = await res.json();
         setInterfaces(data.interfaces || []);
@@ -69,7 +70,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
 
   const fetchSessions = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/capture/sessions`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/capture/sessions`);
       if (res.ok) {
         const data = await res.json();
         setSessions(data.sessions || []);
@@ -80,7 +81,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
   const startCapture = async () => {
     setStarting(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/capture/start`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/capture/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -100,14 +101,14 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
 
   const stopCapture = async (sessionId: string) => {
     try {
-      await fetch(`${API_BASE}/api/v1/capture/stop/${sessionId}`, { method: 'POST' });
+      await apiFetchResponse(`${API_BASE}/api/v1/capture/stop/${sessionId}`, { method: 'POST' });
       await fetchSessions();
     } catch {}
   };
 
   const deleteCapture = async (sessionId: string) => {
     try {
-      await fetch(`${API_BASE}/api/v1/capture/sessions/${sessionId}`, { method: 'DELETE' });
+      await apiFetchResponse(`${API_BASE}/api/v1/capture/sessions/${sessionId}`, { method: 'DELETE' });
       await fetchSessions();
     } catch {}
   };

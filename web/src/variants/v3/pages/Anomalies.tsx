@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useState } from 'react';
 import AnomalyDashboard, { Anomaly } from '../../../components/AnomalyDashboard';
 
@@ -10,8 +11,8 @@ const Anomalies: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      await fetch(`${API_BASE}/api/v1/anomalies/detect`, { method: 'POST' });
-      const response = await fetch(`${API_BASE}/api/v1/anomalies`);
+      await apiFetchResponse(`${API_BASE}/api/v1/anomalies/detect`, { method: 'POST' });
+      const response = await apiFetchResponse(`${API_BASE}/api/v1/anomalies`);
       const data = await response.json();
       setAnomalies(data.anomalies || []);
     } finally {

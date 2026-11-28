@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * WorkflowWizard: step-by-step PCAP upload and analysis pipeline.
  * Upload -> Processing (animated progress) -> Results redirect.
@@ -60,7 +61,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
   const pollStatus = (jobId: string) => {
     pollRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/workflow/status/${jobId}`);
+        const res = await apiFetchResponse(`${API_BASE}/api/v1/workflow/status/${jobId}`);
         if (!res.ok) return;
         const data: JobState = await res.json();
         setJob(data);
@@ -91,7 +92,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch(`${API_BASE}/api/v1/workflow/upload-and-analyze`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/workflow/upload-and-analyze`, {
         method: 'POST',
         body: formData,
       });

@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area,
@@ -21,7 +22,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
     (async () => {
       setLoading(true);
       try {
-        const safe = (u: string) => fetch(u).then(r => r.json());
+        const safe = (u: string) => apiFetchResponse(u).then(r => r.json());
         const [tt, pb, tl, hm, geo] = await Promise.all([
           safe(`${API_BASE}/api/v1/analytics/top-talkers?limit=10`),
           safe(`${API_BASE}/api/v1/analytics/protocol-breakdown`),

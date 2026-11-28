@@ -14,7 +14,32 @@ const DEFAULT_CONFIG: ApiClientConfig = {
   timeout: 10000,
 };
 
-let config: ApiClientConfig = { ...DEFAULT_CONFIG };
+const SESSION_API_KEY = 'vervet-api-key';
+
+function readSessionApiKey(): string | undefined {
+  try {
+    return sessionStorage.getItem(SESSION_API_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+let config: ApiClientConfig = { ...DEFAULT_CONFIG, authToken: readSessionApiKey() };
+
+export function getApiKeyForSession(): string {
+  return config.authToken || '';
+}
+
+export function setApiKeyForSession(apiKey: string): void {
+  const normalizedKey = apiKey.trim();
+  try {
+    if (normalizedKey) sessionStorage.setItem(SESSION_API_KEY, normalizedKey);
+    else sessionStorage.removeItem(SESSION_API_KEY);
+  } catch {
+    // Keep the key in memory for this page if session storage is unavailable.
+  }
+  config = { ...config, authToken: normalizedKey || undefined };
+}
 
 /**
  * Update the API client configuration at runtime.
@@ -47,6 +72,7 @@ export async function isBackendAvailable(): Promise<boolean> {
     const timeout = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${config.baseUrl}/health`, {
       method: 'GET',
+      headers: config.authToken ? { 'X-API-Key': config.authToken } : undefined,
       signal: controller.signal,
     });
     clearTimeout(timeout);
@@ -56,63 +82,62 @@ export async function isBackendAvailable(): Promise<boolean> {
   }
 }
 
-/**
- * Generic fetch wrapper with auth, timeout, and error handling.
- */
-export async function apiFetch<T>(
+/** Send an API request with the configured authentication header. */
+export async function apiFetchResponse(
   path: string,
   options: RequestInit = {},
-): Promise<T> {
-  const url = `${config.baseUrl}${path}`;
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string>),
-  };
-
-  if (config.authToken) {
-    headers['X-API-Key'] = config.authToken;
+): Promise<Response> {
+  const url = /^https?:\/\//i.test(path) ? path : `${config.baseUrl}${path}`;
+  const headers = new Headers(options.headers);
+  if (options.body && !headers.has('Content-Type') && !(options.body instanceof FormData)) {
+    headers.set('Content-Type', 'application/json');
   }
+  if (config.authToken) headers.set('X-API-Key', config.authToken);
 
   const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    config.timeout ?? DEFAULT_CONFIG.timeout!,
-  );
-
+  const timeout = setTimeout(() => controller.abort(), config.timeout ?? DEFAULT_CONFIG.timeout!);
   try {
-    const response = await fetch(url, {
-      ...options,
-      headers,
-      signal: controller.signal,
-    });
-
+    const response = await fetch(url, { ...options, headers, signal: controller.signal });
     clearTimeout(timeout);
-
-    if (!response.ok) {
-      let body: unknown;
-      try {
-        body = await response.json();
-      } catch {
-        body = await response.text();
-      }
-      throw new ApiError(response.status, response.statusText, body);
-    }
-
-    // Handle 204 No Content
-    if (response.status === 204) {
-      return undefined as T;
-    }
-
-    return (await response.json()) as T;
+    return response;
   } catch (error) {
     clearTimeout(timeout);
-    if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new ApiError(408, 'Request Timeout');
     }
     throw error;
   }
+}
+
+/** Open an authenticated API response in a new tab without putting credentials in the URL. */
+export async function openApiResource(path: string): Promise<void> {
+  const popup = window.open('', '_blank');
+  try {
+    const response = await apiFetchResponse(path);
+    if (!response.ok) throw new ApiError(response.status, response.statusText);
+    const resourceUrl = URL.createObjectURL(await response.blob());
+    if (popup) {
+      popup.location.href = resourceUrl;
+      popup.addEventListener('beforeunload', () => URL.revokeObjectURL(resourceUrl), { once: true });
+    } else {
+      URL.revokeObjectURL(resourceUrl);
+    }
+  } catch (error) {
+    popup?.close();
+    throw error;
+  }
+}
+
+/** Generic JSON fetch wrapper with auth, timeout, and error handling. */
+export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await apiFetchResponse(path, options);
+  if (!response.ok) {
+    let body: unknown;
+    try { body = await response.json(); } catch { body = await response.text(); }
+    throw new ApiError(response.status, response.statusText, body);
+  }
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
 }
 
 // Convenience methods

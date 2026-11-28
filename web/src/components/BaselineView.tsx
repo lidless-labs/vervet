@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 
@@ -34,7 +35,7 @@ const BaselineView: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const loadBaseline = async () => {
-    const response = await fetch(`${API_BASE}/api/v1/baseline`);
+    const response = await apiFetchResponse(`${API_BASE}/api/v1/baseline`);
     const data = await response.json();
     setBaseline(data.baseline || null);
   };
@@ -42,7 +43,7 @@ const BaselineView: React.FC = () => {
   const buildBaseline = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/baseline/build`, { method: 'POST' });
+      const response = await apiFetchResponse(`${API_BASE}/api/v1/baseline/build`, { method: 'POST' });
       const data = await response.json();
       setBaseline(data.baseline || null);
       setCompare(null);
@@ -54,7 +55,7 @@ const BaselineView: React.FC = () => {
   const runCompare = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_BASE}/api/v1/baseline/compare`, { method: 'POST' });
+      const response = await apiFetchResponse(`${API_BASE}/api/v1/baseline/compare`, { method: 'POST' });
       const data = await response.json();
       setCompare({ deviations: data.deviations || [], current: data.current });
     } finally {

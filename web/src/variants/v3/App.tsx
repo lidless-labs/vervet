@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../api/client';
 /**
  * Variant 3: Corporate SOC / Enterprise SIEM
  * Professional enterprise layout with collapsible sidebar, header, breadcrumbs.
@@ -147,7 +148,7 @@ const V3App: React.FC<V3AppProps> = ({ basePath = '/' }) => {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/analytics/threat-heatmap`);
+        const res = await apiFetchResponse(`${API_BASE}/api/v1/analytics/threat-heatmap`);
         if (!res.ok) return;
         const data = await res.json();
         const critical = (data?.heatmap || []).filter((entry: any) => (entry?.threat_score || 0) >= 0.75).length;

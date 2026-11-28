@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import CaseCard from '../../../components/CaseCard';
@@ -20,7 +21,7 @@ const Cases: React.FC = () => {
       const params = new URLSearchParams();
       if (statusFilter !== 'all') params.set('status', statusFilter);
       if (severityFilter !== 'all') params.set('severity', severityFilter);
-      const res = await fetch(`${API_BASE}/api/v1/cases?${params.toString()}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/cases?${params.toString()}`);
       if (!res.ok) return;
       const data = await res.json();
       setItems(Array.isArray(data) ? data : []);
@@ -38,7 +39,7 @@ const Cases: React.FC = () => {
   const createCase = async () => {
     const title = window.prompt('Case title');
     if (!title) return;
-    const res = await fetch(`${API_BASE}/api/v1/cases`, {
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/cases`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title, description: '', status: 'open', severity: 'medium', tags: [] }),

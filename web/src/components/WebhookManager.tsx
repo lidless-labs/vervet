@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { Plus, Trash2, Pencil, Check, X, Send } from 'lucide-react';
 
@@ -24,7 +25,7 @@ const WebhookManager: React.FC = () => {
   const [form, setForm] = useState({ name: '', url: '', webhook_type: 'generic', severity_threshold: 'medium', event_types: [...EVENT_TYPES] });
 
   const load = async () => {
-    const [wRes, hRes] = await Promise.all([fetch(`${API}/api/v1/webhooks`), fetch(`${API}/api/v1/webhooks/history`)]);
+    const [wRes, hRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/webhooks`), apiFetchResponse(`${API}/api/v1/webhooks/history`)]);
     setWebhooks((await wRes.json()).webhooks || []);
     setHistory((await hRes.json()).history || []);
   };
@@ -35,10 +36,10 @@ const WebhookManager: React.FC = () => {
 
   const handleSave = async () => {
     if (editing) {
-      await fetch(`${API}/api/v1/webhooks/${editing.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      await apiFetchResponse(`${API}/api/v1/webhooks/${editing.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       showToast('Webhook updated');
     } else {
-      await fetch(`${API}/api/v1/webhooks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      await apiFetchResponse(`${API}/api/v1/webhooks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       showToast('Webhook created');
     }
     setShowForm(false); setEditing(null); setForm({ name: '', url: '', webhook_type: 'generic', severity_threshold: 'medium', event_types: [...EVENT_TYPES] });
@@ -46,12 +47,12 @@ const WebhookManager: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    await fetch(`${API}/api/v1/webhooks/${id}`, { method: 'DELETE' });
+    await apiFetchResponse(`${API}/api/v1/webhooks/${id}`, { method: 'DELETE' });
     showToast('Webhook deleted'); await load();
   };
 
   const handleTest = async (id: string) => {
-    const res = await fetch(`${API}/api/v1/webhooks/${id}/test`, { method: 'POST' });
+    const res = await apiFetchResponse(`${API}/api/v1/webhooks/${id}/test`, { method: 'POST' });
     const data = await res.json();
     showToast(data.status === 'success' ? 'Test sent successfully!' : `Test failed: ${data.error || 'Unknown error'}`, data.status === 'success' ? 'success' : 'error');
     await load();

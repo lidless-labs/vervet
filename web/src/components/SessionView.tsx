@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * Session View Component - Displays reconstructed network sessions with event timelines.
  */
@@ -109,7 +110,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
       });
       if (ipFilter) params.set('src_ip', ipFilter);
 
-      const res = await fetch(`${API_BASE}/api/sessions?${params}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/sessions?${params}`);
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const data = await res.json();
       setSessions(data.sessions || []);
@@ -131,7 +132,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
     setExpandedId(sessionId);
     setLoadingEvents(true);
     try {
-      const res = await fetch(`${API_BASE}/api/sessions/${sessionId}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/sessions/${sessionId}`);
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const data = await res.json();
       setExpandedEvents(data.events || []);

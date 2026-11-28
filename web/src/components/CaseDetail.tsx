@@ -1,3 +1,4 @@
+import { openApiResource, apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import CaseTimeline from './CaseTimeline';
 import MarkdownEditor from './MarkdownEditor';
@@ -24,7 +25,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
   }, [item.id, item.tags]);
 
   const saveMeta = async (patch: Record<string, any>) => {
-    const res = await fetch(`${API_BASE}/api/v1/cases/${item.id}`, {
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/cases/${item.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -35,7 +36,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
 
   const addNote = async () => {
     if (!noteText.trim()) return;
-    const res = await fetch(`${API_BASE}/api/v1/cases/${item.id}/notes`, {
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/cases/${item.id}/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: noteText, author: 'analyst' }),
@@ -47,7 +48,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
   };
 
   const exportBundle = async (format: 'json' | 'stix') => {
-    window.open(`${API_BASE}/api/v1/cases/${item.id}/export/download?format=${format}`, '_blank');
+    void openApiResource(`${API_BASE}/api/v1/cases/${item.id}/export/download?format=${format}`);
   };
 
   const findings = useMemo(() => item.findings || [], [item]);
@@ -64,7 +65,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
             <p className="v3-text-secondary" style={{ margin: '6px 0 0' }}>{item.description || 'No description'}</p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="v3-btn v3-btn-outline" onClick={() => window.open(`${API_BASE}/api/v1/cases/${item.id}/export/html`, '_blank')}>Preview HTML</button>
+            <button className="v3-btn v3-btn-outline" onClick={() => void openApiResource(`${API_BASE}/api/v1/cases/${item.id}/export/html`)}>Preview HTML</button>
             <button className="v3-btn v3-btn-outline" onClick={() => exportBundle('json')}>Export JSON</button>
             <button className="v3-btn v3-btn-outline" onClick={() => exportBundle('stix')}>Export STIX</button>
           </div>

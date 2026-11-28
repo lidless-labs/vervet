@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '';
@@ -60,7 +61,7 @@ const Hypotheses: React.FC = () => {
     try {
       const params = new URLSearchParams();
       if (statusFilter !== 'all') params.set('status', statusFilter);
-      const res = await fetch(`${API_BASE}/api/v1/hypotheses?${params.toString()}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/hypotheses?${params.toString()}`);
       if (!res.ok) return;
       const data = await res.json();
       setItems(Array.isArray(data) ? data : []);
@@ -76,14 +77,14 @@ const Hypotheses: React.FC = () => {
   const selected = useMemo(() => items.find((h) => h.id === selectedId) || null, [items, selectedId]);
 
   const refreshSelected = async (id: string) => {
-    const res = await fetch(`${API_BASE}/api/v1/hypotheses/${id}`);
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/hypotheses/${id}`);
     if (!res.ok) return;
     const updated = await res.json();
     setItems((prev) => prev.map((h) => (h.id === id ? updated : h)));
   };
 
   const completeStep = async (hypothesisId: string, stepIndex: number, actualResult: string) => {
-    const res = await fetch(`${API_BASE}/api/v1/hypotheses/${hypothesisId}/steps/${stepIndex}/complete`, {
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/hypotheses/${hypothesisId}/steps/${stepIndex}/complete`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ actual_result: actualResult }),
@@ -119,7 +120,7 @@ const Hypotheses: React.FC = () => {
         })),
     };
 
-    const res = await fetch(`${API_BASE}/api/v1/hypotheses`, {
+    const res = await apiFetchResponse(`${API_BASE}/api/v1/hypotheses`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
