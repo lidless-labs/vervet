@@ -48,7 +48,7 @@ npm ci
 npm run build
 ```
 
-The current `npm run lint` setup is not a gate yet and is tracked separately. It needs working ESLint configuration and a typescript-eslint version that supports the locked TypeScript version. Do not report lint as passing until that work is complete.
+The current `npm run lint` setup is not a gate yet and is tracked separately. It needs an ESLint configuration and a typescript-eslint version that supports the locked TypeScript version. Do not report lint as passing until that work is complete.
 
 Build the production container image:
 

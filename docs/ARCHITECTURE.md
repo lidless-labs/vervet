@@ -21,7 +21,7 @@ The Vite development server listens on port 5174, as configured in `web/vite.con
 
 The API uses FastAPI and Pydantic. Its routers expose log ingestion, analysis, threat and host views, cases, reports, integrations, and exports under the configured API prefix (`/api/v1` by default).
 
-Supported input includes Zeek JSON and TSV logs and Suricata `eve.json`; see [Log Ingestion README](../LOG_INGESTION_README.md) for parser details.
+Supported input includes Zeek JSON logs and Suricata `eve.json`; see [Log Ingestion README](../LOG_INGESTION_README.md) for parser details.
 
 The main analysis flow is:
 
