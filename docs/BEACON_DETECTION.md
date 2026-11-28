@@ -184,7 +184,7 @@ Checks all components without requiring dependencies.
 
 ### Performance Test
 ```bash
-python3 test_beacon_performance.py
+python3 tests/test_beacon_performance.py
 ```
 
 Generates 100k connections and measures analysis time.
