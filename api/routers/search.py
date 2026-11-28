@@ -2,8 +2,7 @@
 Global Search Router: search across IPs, domains, alerts, and connections.
 """
 from collections import Counter
-from typing import Optional
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Query
 
 from api.services.log_store import LogStore, log_store
 

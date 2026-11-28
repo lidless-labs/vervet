@@ -175,16 +175,9 @@ Comprehensive test suite with synthetic data:
 - Multiple beacons - verifies separation
 - Time span requirements - verifies thresholds
 
-### Verification Script
-```bash
-python3 verify_beacon_implementation.py
-```
-
-Checks all components without requiring dependencies.
-
 ### Performance Test
 ```bash
-python3 tests/test_beacon_performance.py
+python3 -m pytest tests/test_beacon_performance.py -m slow -q -s
 ```
 
 Generates 100k connections and measures analysis time.

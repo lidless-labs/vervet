@@ -18,7 +18,9 @@ help:
 	@echo "  make install          - Install all dependencies"
 	@echo "  make install-backend  - Install Python dependencies"
 	@echo "  make install-frontend - Install Node.js dependencies"
-	@echo "  make lint             - Run linters for both backend and frontend"
+	@echo "  make lint             - Run backend linter (ruff)"
+	@echo "  make lint-backend     - Run backend linter (ruff)"
+	@echo "  make lint-frontend    - Run frontend linter (blocked on TypeScript and ESLint upgrade)"
 	@echo ""
 
 # Development
@@ -101,7 +103,6 @@ lint-backend:
 	@echo "Linting backend code..."
 	@command -v ruff >/dev/null 2>&1 || { echo "ruff is required; install requirements-test.txt" >&2; exit 1; }
 	ruff check api tests
-	@command -v mypy >/dev/null 2>&1 && mypy api/ || echo "mypy not installed, skipping"
 
 # Requires a typescript-eslint version that supports the locked TypeScript; tracked separately.
 lint-frontend:

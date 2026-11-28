@@ -1,5 +1,4 @@
 """Tests for report generator."""
-import pytest
 from unittest.mock import MagicMock, patch
 
 from api.services.report_generator import ReportGenerator

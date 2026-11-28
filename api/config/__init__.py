@@ -3,8 +3,8 @@ Configuration package for Vervet API.
 """
 import os
 import warnings
-from typing import Optional
 from pydantic_settings import BaseSettings
+from api.config.allowlists import BeaconAllowlist
 
 
 def _migrate_legacy_env_prefix() -> None:
@@ -57,7 +57,5 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
-from api.config.allowlists import BeaconAllowlist
 
 __all__ = ["BeaconAllowlist", "Settings", "settings"]

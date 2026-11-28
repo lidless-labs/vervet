@@ -7,7 +7,6 @@ import ipaddress
 import random
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
-from typing import Optional
 
 LATERAL_PORTS = {
     445: "SMB",

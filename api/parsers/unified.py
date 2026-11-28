@@ -2,7 +2,7 @@
 Unified data models and normalization layer for Zeek and Suricata logs.
 Provides a common Connection model with normalization functions.
 """
-from typing import Optional, Union, Any
+from typing import Optional, Union
 from datetime import datetime
 from pydantic import BaseModel, Field
 import logging

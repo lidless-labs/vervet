@@ -11,10 +11,8 @@ All lookups are async with caching to avoid rate limits.
 import os
 import time
 import logging
-import json
 from typing import Dict, List, Optional, Set
 from dataclasses import dataclass, field
-from collections import defaultdict
 
 import httpx
 

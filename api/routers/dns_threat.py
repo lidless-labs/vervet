@@ -8,13 +8,6 @@ import logging
 from api.services.log_store import log_store
 from api.services.dns_analyzer import DnsAnalyzer
 from api.dependencies.auth import api_key_auth
-from api.models.dns_threat import (
-    DnsThreatSummary,
-    DnsTunnelingResult,
-    DgaResult,
-    DnsFastFluxResult,
-    SuspiciousDnsPattern,
-)
 
 logger = logging.getLogger(__name__)
 

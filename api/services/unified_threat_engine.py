@@ -15,19 +15,12 @@ Provides:
 - Attack timeline reconstruction
 """
 
-from typing import List, Dict, Set, Optional, Tuple
+from typing import List, Dict, Set, Optional
 from dataclasses import dataclass, field
 from collections import defaultdict
-from datetime import datetime
 
-from api.models.threat import ThreatScore, ThreatLevel, ThreatIndicator, IndicatorType, MitreMapping
+from api.models.threat import ThreatLevel, ThreatIndicator, IndicatorType, MitreMapping
 from api.models.beacon import BeaconResult
-from api.models.dns_threat import (
-    DnsTunnelingResult,
-    DgaResult,
-    DnsFastFluxResult,
-    SuspiciousDnsPattern,
-)
 from api.services.beacon_analyzer import BeaconAnalyzer
 from api.services.dns_analyzer import DnsAnalyzer
 from api.services.suricata_analyzer import SuricataAnalyzer, AlertScore

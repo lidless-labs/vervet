@@ -42,7 +42,8 @@ from contextlib import asynccontextmanager
 @asynccontextmanager
 async def lifespan(application):
     """Startup: load demo data if enabled."""
-    import os, traceback
+    import os
+    import traceback
     raw_env = os.environ.get("VERVET_DEMO_MODE", "unset")
     demo = getattr(settings, "demo_mode", False)
     print(f"[STARTUP] Demo check: env={raw_env}, settings.demo_mode={demo}", flush=True)

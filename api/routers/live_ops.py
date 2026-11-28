@@ -22,7 +22,6 @@ from api.parsers.unified import (
     normalize_suricata_dns,
     normalize_suricata_alert,
 )
-from api.models.zeek import ConnLog, DnsLog
 from api.models.suricata import SuricataAlert, SuricataFlow, SuricataDns
 
 logger = logging.getLogger(__name__)

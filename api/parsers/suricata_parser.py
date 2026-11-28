@@ -5,7 +5,7 @@ Routes events by event_type (alert, flow, dns, http, tls, fileinfo).
 import json
 import logging
 from pathlib import Path
-from typing import Iterator, Union, Any
+from typing import Iterator, Union
 from datetime import datetime, timezone
 
 from api.models.suricata import (

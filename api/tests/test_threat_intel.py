@@ -1,6 +1,4 @@
 """Tests for threat intelligence service."""
-import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
 
 from api.services.threat_intel import ThreatIntelService, ThreatIntelResult, IntelSummary
 

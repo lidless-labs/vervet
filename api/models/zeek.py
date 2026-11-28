@@ -3,7 +3,6 @@ Pydantic models for Zeek network security monitor logs.
 Covers all major Zeek log types with field validation.
 """
 from typing import Optional
-from datetime import datetime
 from pydantic import BaseModel, Field
 
 

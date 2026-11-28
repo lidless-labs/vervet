@@ -6,7 +6,7 @@ import os
 import json
 import logging
 from typing import Annotated, Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from api.dependencies.auth import api_key_auth

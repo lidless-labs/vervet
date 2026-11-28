@@ -1,13 +1,18 @@
 """Regressions for Vervet's file-backed evidence export slice. All providers are mocked."""
 import json
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator, FormatChecker
 
 from api.dependencies.auth import api_key_auth
 from api.routers import bundles, cases, integrations
+from api.services.annotations import AnnotationsService
+from api.services.bundle_exporter import BundleExporter
 from api.services.case_manager import CaseManager
 
 
@@ -98,12 +103,6 @@ def test_mock_provider_results_persist_bounded_and_deduplicate(client, manager, 
     text = json.dumps(persisted)
     assert len(text) < 2000
     assert 'SECRET' not in text and 'private.invalid' not in text and 'payload' not in text
-
-from pathlib import Path
-import re
-from jsonschema import Draft202012Validator, FormatChecker
-from api.services.annotations import AnnotationsService
-from api.services.bundle_exporter import BundleExporter
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'evidence-record'
 CHECKER = FormatChecker()

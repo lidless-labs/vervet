@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
-from urllib import error, parse, request
+from urllib import error, request
 
 
 class MISPClient:

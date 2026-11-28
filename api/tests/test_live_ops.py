@@ -1,10 +1,8 @@
 """Tests for live operations endpoints."""
 import pytest
 from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch
 
 from api.services.live_ops import LiveOpsService, SourceStats, LiveOpsState
-from api.parsers.unified import Connection, DnsQuery, Alert
 
 
 class TestLiveOpsService:

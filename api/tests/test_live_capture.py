@@ -1,5 +1,4 @@
 """Tests for live capture service."""
-import pytest
 from unittest.mock import patch, MagicMock
 
 from api.services.live_capture import LiveCaptureService, CaptureSession

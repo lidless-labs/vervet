@@ -4,7 +4,6 @@ Analyzes connection patterns to identify hosts making periodic callbacks to exte
 """
 from typing import Optional
 from collections import defaultdict
-from datetime import datetime
 import logging
 import statistics
 import math

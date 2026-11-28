@@ -2,7 +2,7 @@
 Threat Intelligence Router - IP/domain reputation lookups.
 """
 from typing import Optional, List
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from api.services.threat_intel import ThreatIntelService

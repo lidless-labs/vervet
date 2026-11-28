@@ -4,7 +4,7 @@ Sessions Router - Reconstructed network session endpoints.
 from typing import Optional
 from fastapi import APIRouter, Query, HTTPException
 
-from api.services.log_store import LogStore, log_store
+from api.services.log_store import log_store
 from api.services.session_reconstructor import SessionReconstructor
 
 router = APIRouter()

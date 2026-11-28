@@ -41,7 +41,7 @@ def generate_test_data(num_connections=100000, num_beacons=5):
     base_time = datetime(2024, 1, 1, 0, 0, 0)
 
     # Generate beacons (regular intervals)
-    connections_per_beacon = 50
+    connections_per_beacon = 61
     for beacon_id in range(num_beacons):
         src_ip = f"192.0.2.{100 + beacon_id}"
         dst_ip = f"203.0.113.{50 + beacon_id}"
@@ -100,7 +100,7 @@ def test_performance():
     elapsed_time = time.perf_counter() - start_time
 
     # Results
-    print(f"\n--- Results ---")
+    print("\n--- Results ---")
     print(f"Connections analyzed: {len(connections):,}")
     print(f"Beacons detected: {len(beacons)}")
     print(f"Analysis time: {elapsed_time:.2f} seconds")
@@ -109,10 +109,12 @@ def test_performance():
     # Check performance requirement
     assert elapsed_time < 120.0, f"Analysis took {elapsed_time:.2f}s (120s limit)"
     print(f"\n✓ PASS: Analysis completed in {elapsed_time:.2f}s (< 120s limit)")
+    # CI excludes this benchmark with -m "not slow".
+    assert len(beacons) == 5
 
     # Show detected beacons
     if beacons:
-        print(f"\n--- Top 5 Detected Beacons ---")
+        print("\n--- Top 5 Detected Beacons ---")
         for i, beacon in enumerate(beacons[:5], 1):
             print(f"{i}. {beacon.src_ip} -> {beacon.dst_ip}:{beacon.dst_port}")
         print(f"   Score: {beacon.beacon_score:.1f}, Jitter: {beacon.jitter_pct:.1f}%, Connections: {beacon.connection_count}")

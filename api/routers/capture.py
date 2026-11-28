@@ -3,7 +3,7 @@ Live Capture Router - Start/stop/manage packet capture sessions.
 """
 import time
 from typing import Annotated, Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from api.dependencies.auth import api_key_auth

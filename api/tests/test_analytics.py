@@ -1,6 +1,4 @@
 """Tests for analytics endpoints."""
-import pytest
-from unittest.mock import MagicMock
 from dataclasses import dataclass
 from collections import defaultdict
 
