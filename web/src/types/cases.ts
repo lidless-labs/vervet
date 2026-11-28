@@ -5,9 +5,12 @@ export interface CaseFinding {
   id: string;
   type: string;
   summary: string;
-  severity: CaseSeverity;
+  severity: string;
   data: Record<string, unknown>;
   added_at: string;
+  related_connection_uid?: string;
+  related_rule_id?: string;
+  observed_at?: string;
 }
 
 export interface CaseNote {
@@ -25,6 +28,19 @@ export interface CaseIoc {
   source: string;
   verdict: string;
   added_at: string;
+  ref?: string;
+  observed_at?: string;
+  related_connection_uid?: string;
+  enrichment?: CaseIocEnrichment[];
+}
+
+export interface CaseIocEnrichment {
+  provider: 'misp' | 'wazuh';
+  hit_count: number;
+  refs: string[];
+  mitre_techniques: string[];
+  observed_at: string | null;
+  at: string | null;
 }
 
 export interface CaseTimelineEvent {
