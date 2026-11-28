@@ -13,13 +13,15 @@ Vervet is a self-hosted network threat hunting application for Zeek and Suricata
 
 ## Frontend
 
-The frontend uses React 18, TypeScript, Vite, Tailwind CSS, and Zustand. `web/src/App.tsx` routes the root path to the workbench in `web/src/variants/v3/App.tsx`. Its pages cover dashboards, connections, threats, hosts, hunts, cases, reports, settings, and related analysis workflows.
+The frontend uses React 18, TypeScript, Vite, and Tailwind CSS. `web/src/stores/` contains a small dependency-free store layer. `web/src/App.tsx` routes the root path to the workbench in `web/src/variants/v3/App.tsx`. Its pages cover dashboards, connections, threats, hosts, hunts, cases, reports, settings, and related analysis workflows.
 
-The Vite development server listens on port 5174, as configured in `web/vite.config.ts`. Its `/api` proxy forwards requests to the backend on port 8000. Set `VITE_API_BASE` when the frontend should use a separate API origin; leaving it unset uses same-origin API paths.
+The Vite development server listens on port 5174, as configured in `web/vite.config.ts`. Its `/api` proxy forwards requests to the backend on port 8000. Frontend code reads both `VITE_API_BASE` and `VITE_API_URL`. When hosting the API separately, set both variables to the same API origin; leaving them unset uses same-origin API paths.
 
 ## Backend and data flow
 
 The API uses FastAPI and Pydantic. Its routers expose log ingestion, analysis, threat and host views, cases, reports, integrations, and exports under the configured API prefix (`/api/v1` by default).
+
+Supported input includes Zeek JSON and TSV logs and Suricata `eve.json`; see [Log Ingestion README](../LOG_INGESTION_README.md) for parser details.
 
 The main analysis flow is:
 

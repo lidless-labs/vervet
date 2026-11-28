@@ -1,3 +1,5 @@
+# Vervet Contributor and Agent Guide
+
 ## GitHub agent attribution
 
 Every issue body, pull request body, and GitHub comment an agent writes or edits on Solomon's behalf in this repository ends with this block. Keep the human author identity. Use the actual model, harness, and client. Credit only work performed, include the provider if a model name is ambiguous, and list each review pass. Report the exact checks and observed results above the block. Credit verification to the model that ran the checks.
@@ -14,8 +16,9 @@ Every agent-written review comment and review summary on Solomon's behalf also i
 
 ## Project shape
 
-- `api/` contains the FastAPI backend, routers, parsers, analysis services, and pytest suite.
+- `api/` contains the FastAPI backend, routers, parsers, analysis services, and backend tests in `api/tests/`.
 - `web/src/` contains the React frontend, shared components, API client, hooks, stores, and types. The shipped workbench is in `web/src/variants/v3/` and is rendered at the root route.
+- `tests/` contains repository-level tests and fixtures.
 - `docs/` contains architecture, configuration, and feature documentation.
 - `Dockerfile` builds the frontend and packages it with the API.
 
@@ -23,27 +26,29 @@ The backend uses Python 3.12, matching the Docker image and CI configuration. Fr
 
 ## Verification
 
-Create a Python 3.12 virtual environment and install the test dependencies:
+Create a virtual environment with Python 3.12 and install the test dependencies:
 
 ```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -r requirements-test.txt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-test.txt
 ```
 
-Activate that environment, then run the backend suite from the repository root:
+Run the backend suite from the repository root:
 
 ```bash
 source .venv/bin/activate
 python -m pytest -q
 ```
 
-Install frontend dependencies and run the build and lint gates:
+Install frontend dependencies and run the frontend build gate:
 
 ```bash
 npm ci
 npm run build
-npm run lint
 ```
+
+The current `npm run lint` setup is not a gate yet and is tracked separately. It needs working ESLint configuration and a typescript-eslint version that supports the locked TypeScript version. Do not report lint as passing until that work is complete.
 
 Build the production container image:
 
@@ -52,6 +57,11 @@ docker build -t vervet:local .
 ```
 
 Do not weaken, skip, or delete a failing test or verification gate to get a passing result. Fix the cause or report the failure.
+
+## Hard prohibitions
+
+- Read `package.json` and `Makefile` before documenting or running a project command; use only scripts and targets that exist there.
+- Do not invent an unverified command, script, or target. If a required command is blocked, report the exact blocker and stop instead of guessing a workaround.
 
 ## API environment rules
 
