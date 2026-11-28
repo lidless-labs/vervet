@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import FlowTimeline from './FlowTimeline';
 import HexViewer from './HexViewer';
@@ -31,9 +32,9 @@ const PacketInspector: React.FC<{ uid: string }> = ({ uid }) => {
       setError('');
       try {
         const [d, f, p] = await Promise.all([
-          fetch(`${API_BASE}/api/v1/packets/${uid}`).then(r => r.json() as Promise<PacketDetail & { detail?: string }>),
-          fetch(`${API_BASE}/api/v1/packets/${uid}/flow`).then(r => r.json() as Promise<{ events?: FlowEvent[] }>),
-          fetch(`${API_BASE}/api/v1/packets/payload-preview/${uid}`).then(r => r.json() as Promise<{ preview?: string }>),
+          apiFetchResponse(`${API_BASE}/api/v1/packets/${uid}`).then(r => r.json() as Promise<PacketDetail & { detail?: string }>),
+          apiFetchResponse(`${API_BASE}/api/v1/packets/${uid}/flow`).then(r => r.json() as Promise<{ events?: FlowEvent[] }>),
+          apiFetchResponse(`${API_BASE}/api/v1/packets/payload-preview/${uid}`).then(r => r.json() as Promise<{ preview?: string }>),
         ]);
         if (d.detail) throw new Error(d.detail);
         setDetail(d);

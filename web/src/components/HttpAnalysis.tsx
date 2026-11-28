@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
@@ -31,8 +32,8 @@ const HttpAnalysis: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      await fetch(`${API}/api/v1/http/analyze`, { method: 'POST' });
-      const [sRes, stRes] = await Promise.all([fetch(`${API}/api/v1/http/sessions`), fetch(`${API}/api/v1/http/stats`)]);
+      await apiFetchResponse(`${API}/api/v1/http/analyze`, { method: 'POST' });
+      const [sRes, stRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/http/sessions`), apiFetchResponse(`${API}/api/v1/http/stats`)]);
       setSessions((await sRes.json()).sessions || []);
       setStats(await stRes.json() as HttpStats);
     } finally { setLoading(false); }

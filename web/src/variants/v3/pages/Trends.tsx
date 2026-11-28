@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -91,9 +92,9 @@ const Trends: React.FC = () => {
     setLoading(true);
     try {
       const [s, h, m] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/trends/summary?days=7`).then((r) => r.json()),
-        fetch(`${API_BASE}/api/v1/trends/hosts?days=7`).then((r) => r.json()),
-        fetch(`${API_BASE}/api/v1/trends/mitre?days=7`).then((r) => r.json()),
+        apiFetchResponse(`${API_BASE}/api/v1/trends/summary?days=7`).then((r) => r.json()),
+        apiFetchResponse(`${API_BASE}/api/v1/trends/hosts?days=7`).then((r) => r.json()),
+        apiFetchResponse(`${API_BASE}/api/v1/trends/mitre?days=7`).then((r) => r.json()),
       ]);
       setSummary(s || null);
       setHosts((h as HostsResponse)?.hosts || []);
@@ -133,7 +134,7 @@ const Trends: React.FC = () => {
   const takeSnapshot = async () => {
     try {
       setBusySnapshot(true);
-      const res = await fetch(`${API_BASE}/api/v1/trends/snapshot`, { method: 'POST' });
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/trends/snapshot`, { method: 'POST' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await loadData();
     } catch (err) {

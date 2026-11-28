@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { CaseRecord } from '../types/cases';
@@ -22,7 +23,7 @@ const AddToCase: React.FC<AddToCaseProps> = ({ findingType, summary, severity = 
     if (!open) return;
     const loadCases = async () => {
       try {
-        const res = await fetch(`${API_BASE}/api/v1/cases`);
+        const res = await apiFetchResponse(`${API_BASE}/api/v1/cases`);
         if (!res.ok) return;
         const data = await res.json();
         setCases(Array.isArray(data) ? data : []);
@@ -37,7 +38,7 @@ const AddToCase: React.FC<AddToCaseProps> = ({ findingType, summary, severity = 
     if (!selectedCase) return;
     setLoading(true);
     try {
-      await fetch(`${API_BASE}/api/v1/cases/${selectedCase}/findings`, {
+      await apiFetchResponse(`${API_BASE}/api/v1/cases/${selectedCase}/findings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: findingType, summary, severity, data }),

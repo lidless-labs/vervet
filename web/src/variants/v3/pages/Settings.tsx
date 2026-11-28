@@ -1,3 +1,4 @@
+import { apiFetchResponse, getApiKeyForSession, setApiKeyForSession } from '../../../api/client';
 /**
  * Settings page: API keys, scoring weights, display preferences.
  */
@@ -41,6 +42,8 @@ const Settings: React.FC = () => {
   const [showOtx, setShowOtx] = useState(false);
   const [showAbuse, setShowAbuse] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
+  const [apiKey, setApiKey] = useState(getApiKeyForSession);
+  const [savedApiKey, setSavedApiKey] = useState(getApiKeyForSession);
   const notify = useNotificationStore.add;
 
   useEffect(() => {
@@ -50,8 +53,8 @@ const Settings: React.FC = () => {
   const fetchSettings = async () => {
     try {
       const [res, modeRes] = await Promise.all([
-        fetch(`${API_BASE}/api/v1/settings`),
-        fetch(`${API_BASE}/api/v1/settings/mode`),
+        apiFetchResponse(`${API_BASE}/api/v1/settings`),
+        apiFetchResponse(`${API_BASE}/api/v1/settings/mode`),
       ]);
       if (res.ok) setSettings(await res.json());
       if (modeRes.ok) {
@@ -69,7 +72,7 @@ const Settings: React.FC = () => {
     if (!settings) return;
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/settings`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/settings`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),
@@ -88,7 +91,7 @@ const Settings: React.FC = () => {
 
   const toggleDataMode = async (nextDemoMode: boolean) => {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/settings/mode`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/settings/mode`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ demo_mode: nextDemoMode }),
@@ -116,12 +119,28 @@ const Settings: React.FC = () => {
     });
   };
 
+  const apiKeySection = (
+    <section className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-4" aria-labelledby="api-key-heading">
+      <div>
+        <h3 id="api-key-heading" className="text-base font-medium text-gray-200">API Authentication</h3>
+        <p className="text-sm text-gray-500 mt-1">Your key is kept in this browser tab only and sent in the X-API-Key header.</p>
+      </div>
+      <label className="block text-sm text-gray-400" htmlFor="vervet-api-key">API key</label>
+      <input id="vervet-api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none w-full" placeholder="Enter API key" />
+      <div className="flex gap-2">
+        <button type="button" onClick={() => { setApiKeyForSession(apiKey); setSavedApiKey(apiKey.trim()); void fetchSettings(); }} className="px-3 py-2 rounded-lg text-sm bg-cyan-600 hover:bg-cyan-500 text-white">Save for this session</button>
+        <button type="button" onClick={() => { setApiKeyForSession(''); setApiKey(''); setSavedApiKey(''); }} className="px-3 py-2 rounded-lg text-sm border border-gray-700 text-gray-300">Clear key</button>
+        {savedApiKey && <span className="text-sm text-emerald-400 self-center">Key saved for this session</span>}
+      </div>
+    </section>
+  );
+
   if (loading) {
-    return <LoadingSkeleton rows={8} className="py-8" />;
+    return <div className="space-y-6 max-w-3xl">{apiKeySection}<LoadingSkeleton rows={8} className="py-8" /></div>;
   }
 
   if (!settings) {
-    return <div className="text-gray-500 py-8">Failed to load settings.</div>;
+    return <div className="space-y-6 max-w-3xl">{apiKeySection}<div className="text-gray-500 py-8">Failed to load settings. Save or update the API key and retry.</div></div>;
   }
 
   const inputClass = 'bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none w-full';
@@ -144,6 +163,8 @@ const Settings: React.FC = () => {
           Save
         </button>
       </div>
+
+      {apiKeySection}
 
       <div className={sectionClass}>
         <h3 className="text-base font-medium text-gray-200">Data Mode</h3>

@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Copy, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
@@ -35,9 +36,9 @@ const TlsIntelligence: React.FC = () => {
   const load = async () => {
     setLoading(true);
     try {
-      await fetch(`${API}/api/v1/tls/analyze`, { method: 'POST' });
+      await apiFetchResponse(`${API}/api/v1/tls/analyze`, { method: 'POST' });
       const [sessRes, statsRes, dbRes] = await Promise.all([
-        fetch(`${API}/api/v1/tls/sessions`), fetch(`${API}/api/v1/tls/stats`), fetch(`${API}/api/v1/tls/ja3-database`),
+        apiFetchResponse(`${API}/api/v1/tls/sessions`), apiFetchResponse(`${API}/api/v1/tls/stats`), apiFetchResponse(`${API}/api/v1/tls/ja3-database`),
       ]);
       const sessData = await sessRes.json(); const statsData = await statsRes.json(); const dbData = await dbRes.json();
       setSessions(sessData.sessions || []); setStats(statsData); setJa3Db(dbData.entries || []);

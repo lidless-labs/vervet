@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShieldAlert, Radar, Search, Server, Globe2 } from 'lucide-react';
@@ -37,7 +38,7 @@ const HostRanking: React.FC = () => {
       try {
         setLoading(true);
         const sevParam = severity !== 'all' ? `?severity=${severity}&limit=200` : '?limit=200';
-        const res = await fetch(`${API_BASE}/api/v1/hosts/ranking${sevParam}`);
+        const res = await apiFetchResponse(`${API_BASE}/api/v1/hosts/ranking${sevParam}`);
         const data = await res.json();
         setHosts(data?.hosts || []);
       } catch (err) {

@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 import React, { useState } from 'react';
 
 interface SigmaTemplate {
@@ -23,7 +24,7 @@ const SigmaImport: React.FC<SigmaImportProps> = ({ onImported }) => {
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/sigma/templates`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/sigma/templates`);
       if (!res.ok) return;
       const data = await res.json();
       setTemplates(data.templates || []);
@@ -37,7 +38,7 @@ const SigmaImport: React.FC<SigmaImportProps> = ({ onImported }) => {
     form.append('file', file);
     setUploading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/sigma/import`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/sigma/import`, {
         method: 'POST',
         body: form,
       });

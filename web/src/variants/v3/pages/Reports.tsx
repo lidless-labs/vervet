@@ -1,3 +1,4 @@
+import { openApiResource, apiFetchResponse } from '../../../api/client';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Eye, FileText, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 
@@ -33,11 +34,22 @@ const Reports: React.FC = () => {
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const selectedReportIdRef = useRef(selectedReportId);
   selectedReportIdRef.current = selectedReportId;
+  const [reportHtml, setReportHtml] = useState('');
 
   const selectedReport = useMemo(
     () => reports.find((r) => r.report_id === selectedReportId) || null,
     [reports, selectedReportId],
   );
+
+  useEffect(() => {
+    if (!selectedReport) { setReportHtml(''); return; }
+    let active = true;
+    apiFetchResponse(`${API_BASE}/api/v1/reports/history/${selectedReport.report_id}/html`)
+      .then((response) => response.ok ? response.text() : '')
+      .then((html) => { if (active) setReportHtml(html); })
+      .catch(() => { if (active) setReportHtml(''); });
+    return () => { active = false; };
+  }, [selectedReport]);
 
   const lastGeneratedDate = useMemo(() => {
     if (!reports.length) return '—';
@@ -48,7 +60,7 @@ const Reports: React.FC = () => {
     const selectedIdAtStart = selectedReportIdRef.current;
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/reports/history`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/reports/history`);
       if (!res.ok) throw new Error(`Failed loading history: ${res.status}`);
       const data = await res.json();
       setReports(Array.isArray(data?.reports) ? data.reports : []);
@@ -70,7 +82,7 @@ const Reports: React.FC = () => {
   const handleGenerate = async () => {
     setGenerating(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/reports/generate`, { method: 'POST' });
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/reports/generate`, { method: 'POST' });
       if (!res.ok) throw new Error(`Failed generating report: ${res.status}`);
       const metadata: ReportHistoryItem = await res.json();
       await loadHistory();
@@ -85,7 +97,7 @@ const Reports: React.FC = () => {
   const handleDelete = async (reportId: string) => {
     setDeletingId(reportId);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/reports/history/${reportId}`, { method: 'DELETE' });
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/reports/history/${reportId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`Failed deleting report: ${res.status}`);
       await loadHistory();
       if (selectedReportId === reportId) {
@@ -190,7 +202,7 @@ const Reports: React.FC = () => {
                       <button
                         className="v3-btn v3-btn-outline"
                         style={{ marginRight: 8 }}
-                        onClick={() => window.open(`${API_BASE}/api/v1/reports/history/${report.report_id}/download`, '_blank')}
+                        onClick={() => void openApiResource(`${API_BASE}/api/v1/reports/history/${report.report_id}/download`)}
                       >
                         <Download size={14} />
                         <span>Download PDF</span>
@@ -229,7 +241,8 @@ const Reports: React.FC = () => {
         {selectedReport ? (
           <iframe
             title="Report Preview"
-            src={`${API_BASE}/api/v1/reports/history/${selectedReport.report_id}/html`}
+            sandbox=""
+            srcDoc={reportHtml}
             style={{ width: '100%', minHeight: 720, border: '1px solid #E2E8F0', borderRadius: 8 }}
           />
         ) : (

@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * Threat Intel Lookup - Search IPs/domains against threat intelligence feeds.
  */
@@ -52,7 +53,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
 
     try {
       const type = isIp(q) ? 'ip' : 'domain';
-      const res = await fetch(`${API_BASE}/api/v1/intel/${type}/${encodeURIComponent(q)}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/intel/${type}/${encodeURIComponent(q)}`);
       if (!res.ok) throw new Error(`Lookup failed: ${res.status}`);
       setResult(await res.json());
     } catch (err: unknown) {
@@ -64,7 +65,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
 
   const handleCheckStatus = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/v1/intel/status`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/intel/status`);
       if (res.ok) setStatus(await res.json() as IntelServiceStatus);
     } catch {
       // Source status is optional; keep the last known status if the service is unavailable.

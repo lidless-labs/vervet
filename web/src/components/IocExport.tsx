@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../api/client';
 /**
  * IOC Export Component - Export threat indicators in CSV, STIX, or OpenIOC format.
  */
@@ -41,7 +42,7 @@ const IocExport: React.FC<IocExportProps> = ({ className = '', compact = false }
         params.set('types', types.join(','));
       }
 
-      const res = await fetch(`${API_BASE}/api/export/iocs?${params}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/export/iocs?${params}`);
       if (!res.ok) throw new Error(`Export failed: ${res.status}`);
 
       const blob = await res.blob();

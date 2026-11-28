@@ -1,3 +1,4 @@
+import { apiFetchResponse } from '../../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Globe, Network, Shield, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -53,7 +54,7 @@ const ThreatNarrative: React.FC = () => {
       if (timeStart) qs.set('time_start', new Date(timeStart).toISOString());
       if (timeEnd) qs.set('time_end', new Date(timeEnd).toISOString());
 
-      const res = await fetch(`${API_BASE}/api/data/timeline?${qs.toString()}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/data/timeline?${qs.toString()}`);
       if (!res.ok) {
         console.error(`Timeline fetch failed: ${res.status} ${res.statusText}`);
         return;
