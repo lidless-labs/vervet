@@ -30,6 +30,21 @@ Point Vervet at a directory of Zeek and Suricata logs and it surfaces the threat
 
 Vervet is for blue teams, SOC analysts, and MSSPs who run Zeek or Suricata and want the analyst layer that hunts the logs for them, the way RITA and AC-Hunter do for beaconing, but UI-first, MITRE-mapped, and speaking both sensors.
 
+## MCP server
+
+The read-only TypeScript MCP server exposes Vervet findings and cases over stdio. See [`mcp/README.md`](mcp/README.md) for setup, client configuration, and response field details.
+
+| Tool | Route |
+| --- | --- |
+| `vervet_list_threats` | `GET /api/v1/analysis/threats` |
+| `vervet_get_host` | `GET /api/v1/analysis/threats/{ip}` |
+| `vervet_list_beacons` | `GET /api/v1/hunt/beacons` |
+| `vervet_list_dns_threats` | `GET /api/v1/hunt/dns/threats` |
+| `vervet_host_deep_dive` | `GET /api/v1/hosts/{ip}/deep-dive` |
+| `vervet_list_cases` | `GET /api/v1/cases` |
+| `vervet_get_case` | `GET /api/v1/cases/{id}` |
+| `vervet_export_case_evidence` | `POST /api/v1/cases/{id}/export?format=evidence-record` |
+
 <p align="center">
   <strong>▶ Try the live demo: <a href="https://demo.vervet.dev">demo.vervet.dev</a></strong><br>
   <sub>No install. Real (sanitized) traffic with a C2 beacon and DNS tunnel already detected.</sub>

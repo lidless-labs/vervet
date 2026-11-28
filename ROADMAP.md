@@ -17,7 +17,7 @@
 - [x] TheHive case export endpoint (`/api/v1/integrations/thehive/cases/from-case/{case_id}`)
 - [x] Wazuh alert correlation for case indicators
 - [x] MISP enrichment for case indicators
-- [ ] MCP server wrapper for agent-native querying
+- [x] MCP server wrapper for agent-native querying
 
 ## Phase 8: Live operations
 
