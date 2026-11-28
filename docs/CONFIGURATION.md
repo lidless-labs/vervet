@@ -1,189 +1,49 @@
 # Configuration
 
-## Frontend Configuration
+## Frontend
 
-### Environment Variables
-
-Create a `.env` file in the `web/` directory:
+The React application is under `web/src/`. For local development, install the root npm dependencies and start Vite:
 
 ```bash
-VITE_API_BASE=http://localhost:8000
-VITE_APP_PORT=5186
-```
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `VITE_API_BASE` | Backend API URL | http://localhost:8000 |
-| `VITE_APP_PORT` | Frontend port | 5186 |
-
-### Theme Variants
-
-The app supports 5 theme variants. Accessible at:
-- `http://localhost:5186/` - Variant selector
-- `http://localhost:5186/tactical` - Tactical theme
-- `http://localhost:5186/analyst` - Analyst theme
-- `http://localhost:5186/terminal` - Terminal theme
-- `http://localhost:5186/command` - Command theme
-- `http://localhost:5186/cyber` - Cyber Noir theme
-
-## Backend Configuration
-
-### Environment Variables
-
-Create a `.env` file in the `api/` directory:
-
-```bash
-LOG_CACHE_DIR=./data/cache
-ZEEK_LOG_DIR=./data/zeek
-SURICATA_LOG_DIR=./data/suricata
-MAX_FILE_SIZE_MB=500
-THREAT_SCORE_THRESHOLD=60
-MITRE_DATA_PATH=./data/mitre-attack.json
-```
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `LOG_CACHE_DIR` | Directory for parsed log cache | ./data/cache |
-| `ZEEK_LOG_DIR` | Directory for Zeek logs | ./data/zeek |
-| `SURICATA_LOG_DIR` | Directory for Suricata logs | ./data/suricata |
-| `MAX_FILE_SIZE_MB` | Max uploadable file size | 500 |
-| `THREAT_SCORE_THRESHOLD` | Minimum score to display | 60 |
-| `MITRE_DATA_PATH` | MITRE ATT&CK data file | ./data/mitre-attack.json |
-
-## Running the Application
-
-### Frontend
-
-```bash
-cd web
-npm install
+npm ci
 npm run dev
 ```
 
-Starts dev server on `http://localhost:5186`
+Vite listens on `http://localhost:5174` (`web/vite.config.ts`). It proxies `/api` requests to the API at `http://localhost:8000` and rewrites them to the configured API prefix.
 
-### Backend
+| Variable | Description | Default |
+| --- | --- | --- |
+| `VITE_API_BASE` | API origin used by the frontend. Leave unset to use same-origin API paths and the Vite proxy during local development. | Empty |
+
+Set `VITE_API_BASE` in the environment used for the frontend build when the API is hosted at a different origin. The variable is compiled into frontend assets by Vite.
+
+## Backend
+
+The FastAPI application listens on port 8000 in the documented local development setup. Install backend dependencies, then start the API from the repository root:
 
 ```bash
-cd api
 pip install -r requirements.txt
-python main.py
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Starts API server on `http://localhost:8000`
+| Variable | Description | Default |
+| --- | --- | --- |
+| `VERVET_API_KEY` | API key required in the `X-API-Key` request header when configured. | Unset; authentication is disabled |
+| `VERVET_ENV` | Runtime environment. Production startup requires `VERVET_API_KEY` and exits if it is missing. | `development` |
+| `VERVET_DEMO_MODE` | Enable loading demo data at startup when set to `true`, `1`, or `yes`. | Disabled |
+| `VERVET_LOG_ROOT` | Restrict directory ingestion to this log root when configured. | Unset |
 
-### Both Together
+Do not expose an instance without authentication to an untrusted network. Set both `VERVET_ENV=production` and a secure `VERVET_API_KEY` for production use. The API key is supplied by clients in the `X-API-Key` header.
+
+The API prefix defaults to `/api/v1`. Settings are defined in `api/config/` and read with the `VERVET_` environment prefix.
+
+## Docker
+
+The Dockerfile builds the frontend and packages it with the FastAPI service. Build and run the container from the repository root:
 
 ```bash
-# Terminal 1: Frontend
-cd web && npm run dev
-
-# Terminal 2: Backend
-cd api && python main.py
+docker build -t vervet:local .
+docker compose up -d
 ```
 
-## Log Format Reference
-
-### Zeek Logs
-
-Place these files in `api/data/zeek/`:
-
-**conn.log**
-```
-#separator \x09
-#set_separator	,
-#empty_field	(empty)
-#unset_field	-
-#path	conn
-ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	...
-```
-
-**dns.log**
-```
-#path dns
-ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	trans_id	rtt	query	qclass	qclass_name	qtype	qtype_name	rcode	rcode_name	AA	TC	RD	RA	Z	answers	TTLs	rejected
-```
-
-**ssl.log**
-```
-#path ssl
-ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	cipher	curve	server_name	session_id	subject	issuer	client_cert	client_key	...
-```
-
-### Suricata eve.json
-
-Place this file in `api/data/suricata/`:
-
-```json
-{"timestamp":"2026-02-09T10:15:00.123456+0000","flow_id":1234567890,"event_type":"flow","src_ip":"192.0.2.50","dest_ip":"192.0.2.1","src_port":54321,"dest_port":443,"proto":"TCP","flow":{"pkts_toserver":24,"pkts_toclient":18,"bytes_toserver":2048,"bytes_toclient":4096,"start":"2026-02-09T10:15:00.123456+0000","end":"2026-02-09T10:15:45.654321+0000","age":45,"state":"established","reason":"timeout"}}
-```
-
-## Threat Scoring Configuration
-
-Edit scoring weights in `api/scoring/config.py`:
-
-```python
-SCORING_WEIGHTS = {
-    'reputation': 0.4,    # IOC reputation score weight
-    'behavior': 0.4,      # Behavioral pattern weight
-    'evidence': 0.2,      # Evidence count weight
-}
-
-BEHAVIOR_PATTERNS = {
-    'beaconing': {
-        'enabled': True,
-        'interval_threshold_seconds': 300,
-        'regularity_threshold': 0.8,
-    },
-    'dns_tunneling': {
-        'enabled': True,
-        'subdomain_threshold': 5,
-    },
-    'fast_flux': {
-        'enabled': True,
-        'ip_change_threshold': 10,
-    },
-}
-
-THREAT_SCORE_THRESHOLD = 60  # Minimum score to flag as threat
-```
-
-## MITRE ATT&CK Data
-
-The app loads MITRE ATT&CK from `api/data/mitre-attack.json`. This file maps threat behaviors to techniques.
-
-To update with latest MITRE data:
-```bash
-# Download from https://github.com/mitre/cti
-curl -O https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
-```
-
-## Logging
-
-Backend logs to console by default. Configure with `.env`:
-
-```bash
-LOG_LEVEL=INFO
-LOG_FORMAT=json
-```
-
-## Production Deployment
-
-For production, build the frontend:
-
-```bash
-cd web
-npm run build
-npm run preview
-```
-
-Backend production setup:
-
-```bash
-pip install gunicorn
-gunicorn -w 4 -b 0.0.0.0:8000 main:app
-```
-
-Expose ports via your reverse proxy (Nginx, Apache, etc.):
-- Frontend on port 5186
-- Backend API on port 8000 (or as configured)
+The container exposes the API and frontend together on port 8000. Configure runtime variables through the environment section in `docker-compose.yml` or your container orchestrator. For production, provide `VERVET_ENV=production` and `VERVET_API_KEY`.
