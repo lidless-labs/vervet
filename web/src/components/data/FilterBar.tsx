@@ -5,6 +5,7 @@
 import React, { useState, useCallback } from 'react';
 import { Search, Filter, X } from 'lucide-react';
 import type { FilterState, ThreatLevel } from '../../types';
+import { defaultFilterState } from './filterState';
 
 export interface FilterBarProps {
   filters: FilterState;
@@ -22,17 +23,6 @@ const SEVERITIES: { value: ThreatLevel; label: string; color: string }[] = [
   { value: 'low' as ThreatLevel, label: 'Low', color: 'bg-blue-500' },
   { value: 'info' as ThreatLevel, label: 'Info', color: 'bg-gray-500' },
 ];
-
-export const defaultFilterState: FilterState = {
-  search: '',
-  severity: [],
-  dateRange: { start: null, end: null },
-  sourceIPs: [],
-  destIPs: [],
-  mitreTechniques: [],
-  minScore: 0,
-  maxScore: 100,
-};
 
 export const FilterBar: React.FC<FilterBarProps> = ({
   filters,

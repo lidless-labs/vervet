@@ -10,6 +10,11 @@ interface Detection {
   first_seen: string; last_seen: string; timespan_minutes: number;
   risk_score: number; risk_level: string; pattern: string; mitre: string[];
 }
+interface LateralStats {
+  total_detections: number;
+  hosts_involved: number;
+  risk_levels?: { critical?: number; high?: number };
+}
 
 const RiskBadge: React.FC<{level: string; score: number}> = ({ level, score }) => {
   const c: Record<string, string> = { critical: 'bg-red-500/20 text-red-400', high: 'bg-orange-500/20 text-orange-400', medium: 'bg-amber-500/20 text-amber-400', low: 'bg-emerald-500/20 text-emerald-400' };
@@ -18,7 +23,7 @@ const RiskBadge: React.FC<{level: string; score: number}> = ({ level, score }) =
 
 const LateralMovement: React.FC = () => {
   const [detections, setDetections] = useState<Detection[]>([]);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<LateralStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Detection | null>(null);
 
@@ -28,7 +33,7 @@ const LateralMovement: React.FC = () => {
       await apiFetchResponse(`${API}/api/v1/lateral/analyze`, { method: 'POST' });
       const [dRes, sRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/lateral/detections`), apiFetchResponse(`${API}/api/v1/lateral/stats`)]);
       setDetections((await dRes.json()).detections || []);
-      setStats(await sRes.json());
+      setStats(await sRes.json() as LateralStats);
     } finally { setLoading(false); }
   };
 

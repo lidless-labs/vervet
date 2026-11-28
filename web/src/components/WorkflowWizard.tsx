@@ -12,13 +12,21 @@ const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 type WizardStep = 'upload' | 'processing' | 'complete' | 'error';
 
+interface WorkflowResults {
+  logs_ingested?: number;
+  zeek_processed?: boolean;
+  suricata_processed?: boolean;
+  file_size_bytes?: number;
+  analysis?: unknown;
+}
+
 interface JobState {
   job_id: string;
   status: string;
   progress: number;
   step: string;
   error: string;
-  results: Record<string, any>;
+  results: WorkflowResults;
   filename?: string;
 }
 
@@ -102,13 +110,14 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
         throw new Error(err.detail || `Upload failed (${res.status})`);
       }
 
-      const data: JobState = await res.json();
+      const data = await res.json() as JobState;
       setJob(data);
       pollStatus(data.job_id);
-    } catch (e: any) {
+    } catch (e: unknown) {
       setWizardStep('error');
-      setError(e.message || 'Upload failed');
-      notify('error', 'Upload failed', e.message);
+      const message = e instanceof Error ? e.message : 'Upload failed';
+      setError(message);
+      notify('error', 'Upload failed', message);
     }
   };
 

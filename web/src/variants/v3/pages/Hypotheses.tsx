@@ -1,5 +1,5 @@
 import { apiFetchResponse } from '../../../api/client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || import.meta.env.VITE_API_URL || '';
 
@@ -56,7 +56,7 @@ const Hypotheses: React.FC = () => {
     { description: '', query_hint: '', expected_result: '' },
   ]);
 
-  const loadHypotheses = async () => {
+  const loadHypotheses = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -68,11 +68,11 @@ const Hypotheses: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter]);
 
   useEffect(() => {
-    loadHypotheses();
-  }, [statusFilter]);
+    void loadHypotheses();
+  }, [loadHypotheses]);
 
   const selected = useMemo(() => items.find((h) => h.id === selectedId) || null, [items, selectedId]);
 

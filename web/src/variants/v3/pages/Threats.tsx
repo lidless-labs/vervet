@@ -217,7 +217,7 @@ const Threats: React.FC = () => {
   const sorted = useMemo(() => {
     const arr = [...filtered];
     arr.sort((a, b) => {
-      let va: any, vb: any;
+      let va: string | number, vb: string | number;
       switch (sortKey) {
         case 'entity': va = a.entity; vb = b.entity; break;
         case 'level': va = SEVERITY_ORDER[a.level as string] ?? 5; vb = SEVERITY_ORDER[b.level as string] ?? 5; break;

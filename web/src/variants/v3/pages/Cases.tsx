@@ -1,8 +1,9 @@
 import { apiFetchResponse } from '../../../api/client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import CaseCard from '../../../components/CaseCard';
 import CaseDetail from '../../../components/CaseDetail';
+import type { CaseRecord } from '../../../types/cases';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -10,12 +11,12 @@ const Cases: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('id');
 
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<CaseRecord[]>([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [severityFilter, setSeverityFilter] = useState('all');
   const [loading, setLoading] = useState(false);
 
-  const loadCases = async () => {
+  const loadCases = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -28,11 +29,11 @@ const Cases: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, severityFilter]);
 
   useEffect(() => {
-    loadCases();
-  }, [statusFilter, severityFilter]);
+    void loadCases();
+  }, [loadCases]);
 
   const selected = useMemo(() => items.find((i) => i.id === selectedId), [items, selectedId]);
 
@@ -52,7 +53,7 @@ const Cases: React.FC = () => {
 
   const openCase = (id: string) => setSearchParams({ id });
 
-  const updateCase = (updated: any) => {
+  const updateCase = (updated: CaseRecord) => {
     setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
   };
 

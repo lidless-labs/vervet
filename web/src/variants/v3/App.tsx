@@ -151,7 +151,7 @@ const V3App: React.FC<V3AppProps> = ({ basePath = '/' }) => {
         const res = await apiFetchResponse(`${API_BASE}/api/v1/analytics/threat-heatmap`);
         if (!res.ok) return;
         const data = await res.json();
-        const critical = (data?.heatmap || []).filter((entry: any) => (entry?.threat_score || 0) >= 0.75).length;
+        const critical = (data?.heatmap || []).filter((entry: { threat_score?: number }) => (entry.threat_score || 0) >= 0.75).length;
         setCritCount(critical);
       } catch (error) {
         console.error('Failed to fetch critical alert count', error);

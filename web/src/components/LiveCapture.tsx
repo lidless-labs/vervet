@@ -65,7 +65,9 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
         const data = await res.json();
         setInterfaces(data.interfaces || []);
       }
-    } catch {}
+    } catch {
+      // Interface discovery is optional when capture support is unavailable.
+    }
   };
 
   const fetchSessions = async () => {
@@ -75,7 +77,9 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
         const data = await res.json();
         setSessions(data.sessions || []);
       }
-    } catch {}
+    } catch {
+      // The periodic refresh will retry if the session endpoint is temporarily unavailable.
+    }
   };
 
   const startCapture = async () => {
@@ -103,14 +107,18 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
     try {
       await apiFetchResponse(`${API_BASE}/api/v1/capture/stop/${sessionId}`, { method: 'POST' });
       await fetchSessions();
-    } catch {}
+    } catch {
+      // The next refresh will show the current state if stopping fails.
+    }
   };
 
   const deleteCapture = async (sessionId: string) => {
     try {
       await apiFetchResponse(`${API_BASE}/api/v1/capture/sessions/${sessionId}`, { method: 'DELETE' });
       await fetchSessions();
-    } catch {}
+    } catch {
+      // The next refresh will show the current state if deletion fails.
+    }
   };
 
   const activeCount = sessions.filter(s => s.status === 'running').length;
