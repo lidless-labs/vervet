@@ -39,7 +39,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         setProtocols((pb as { protocols?: ProtocolSummary[] }).protocols || []);
         setTimeline((tl as { timeline?: TrafficPoint[] }).timeline || []);
         setHeatmap((hm as { heatmap?: HeatmapPoint[] }).heatmap || []);
-        setSummary(geo as GeoSummary);
+        setSummary((geo || {}) as GeoSummary);
       } finally {
         setLoading(false);
       }

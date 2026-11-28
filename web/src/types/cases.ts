@@ -62,9 +62,10 @@ export interface CaseRecord {
   created_at: string;
   updated_at: string;
   closed_at: string | null;
-  resolution: string | null;
-  impact: string | null;
-  summary: string | null;
+  // Records stored before these fields existed omit them.
+  resolution?: string | null;
+  impact?: string | null;
+  summary?: string | null;
   findings: CaseFinding[];
   notes: CaseNote[];
   timeline: CaseTimelineEvent[];

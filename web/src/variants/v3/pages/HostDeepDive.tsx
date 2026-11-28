@@ -13,8 +13,8 @@ interface ThreatProfile {
   score: number;
   confidence: number;
 }
-interface HostConnection { dst_ip: string; dst_port: number; src_ip: string; src_port: number; proto: string; bytes_sent?: number; bytes_recv?: number; duration?: number; }
-interface HostDnsQuery { query: string; qtype?: string; answers?: string[]; rcode?: string; timestamp: string; }
+interface HostConnection { dst_ip: string; dst_port: number; src_ip: string; src_port: number; proto: string; bytes_sent?: number | null; bytes_recv?: number | null; duration?: number | null; }
+interface HostDnsQuery { query: string; qtype?: string | null; answers?: string[]; rcode?: string | null; timestamp: string; }
 interface HostAlert { severity: number; signature: string; timestamp: string; }
 interface HostBeacon { dst_ip: string; dst_port: number; connection_count: number; jitter_pct?: number; beacon_score?: number; }
 interface HostStatistics {

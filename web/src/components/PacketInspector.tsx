@@ -10,9 +10,9 @@ interface PacketDetail {
   src: { ip: string; port: number };
   dst: { ip: string; port: number };
   protocol: string;
-  duration?: number;
-  bytes_sent?: number;
-  bytes_recv?: number;
+  duration?: number | null;
+  bytes_sent?: number | null;
+  bytes_recv?: number | null;
   protocol_details: Partial<Record<Tab, unknown>>;
 }
 interface FlowEvent { timestamp: number; direction: string; type: string; summary: string; }
