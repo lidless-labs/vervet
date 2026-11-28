@@ -3,22 +3,47 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 
-type DeepDive = {
+interface ThreatProfile {
+  beacon_count: number;
+  dns_threat_count: number;
+  alert_count: number;
+  long_connection_count: number;
+  attack_summary: string;
+  threat_level: string;
+  score: number;
+  confidence: number;
+}
+interface HostConnection { dst_ip: string; dst_port: number; src_ip: string; src_port: number; proto: string; bytes_sent?: number | null; bytes_recv?: number | null; duration?: number | null; }
+interface HostDnsQuery { query: string; qtype?: string | null; answers?: string[]; rcode?: string | null; timestamp: string; }
+interface HostAlert { severity: number; signature: string; timestamp: string; }
+interface HostBeacon { dst_ip: string; dst_port: number; connection_count: number; jitter_pct?: number; beacon_score?: number; }
+interface HostStatistics {
+  total_bytes_sent: number;
+  total_bytes_received: number;
+  unique_destinations: number;
+  unique_sources: number;
+  protocols: string[];
+  first_seen: string | null;
+  last_seen: string | null;
+  active_duration: string;
+}
+interface DeepDive {
   ip: string;
-  threat_profile: any;
-  connections: { outbound: any[]; inbound: any[] };
-  dns_queries: any[];
-  alerts: any[];
-  beacons: any[];
-  long_connections: any[];
-  sessions: any[];
-  risk_timeline: Array<{ timestamp: string; type: string; description: string; severity: string }>;
-  statistics: any;
-};
+  threat_profile: ThreatProfile | null;
+  connections: { outbound: HostConnection[]; inbound: HostConnection[] };
+  dns_queries: HostDnsQuery[];
+  alerts: HostAlert[];
+  beacons: HostBeacon[];
+  long_connections: unknown[];
+  sessions: unknown[];
+  risk_timeline: Array<{ timestamp: string | null; type: string; description: string; severity: string }>;
+  statistics: HostStatistics;
+}
 
 const tabList = ['overview', 'connections', 'dns', 'alerts', 'beacons', 'timeline'] as const;
 
-const sevColor = (s: string) => ({ critical: '#EF4444', high: '#F59E0B', medium: '#D97706', low: '#10B981' } as any)[s] || '#94A3B8';
+const SEVERITY_COLORS: Record<string, string> = { critical: '#EF4444', high: '#F59E0B', medium: '#D97706', low: '#10B981' };
+const sevColor = (s: string) => SEVERITY_COLORS[s] || '#94A3B8';
 
 const fmtBytes = (n?: number) => {
   const val = n || 0;
@@ -41,7 +66,7 @@ const HostDeepDive: React.FC = () => {
         setLoading(true);
         const res = await fetch(`${API_BASE}/api/v1/hosts/${encodeURIComponent(ip)}/deep-dive`);
         if (!res.ok) throw new Error('Failed to load deep dive');
-        setData(await res.json());
+        setData(await res.json() as DeepDive);
       } catch (err) {
         console.error(err);
         setData(null);

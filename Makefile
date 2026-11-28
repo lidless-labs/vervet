@@ -104,7 +104,7 @@ lint-backend:
 	@command -v ruff >/dev/null 2>&1 || { echo "ruff is required; install requirements-test.txt" >&2; exit 1; }
 	ruff check api tests
 
-# Requires a typescript-eslint version that supports the locked TypeScript; tracked separately.
+# Linting
 lint-frontend:
 	@echo "Linting frontend code..."
 	npm run lint

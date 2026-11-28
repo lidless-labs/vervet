@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
+import type { CaseRecord } from '../types/cases';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -7,13 +8,13 @@ interface AddToCaseProps {
   findingType: 'connection' | 'dns' | 'alert' | 'rule_match' | 'manual';
   summary: string;
   severity?: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   className?: string;
 }
 
 const AddToCase: React.FC<AddToCaseProps> = ({ findingType, summary, severity = 'medium', data = {}, className }) => {
   const [open, setOpen] = useState(false);
-  const [cases, setCases] = useState<any[]>([]);
+  const [cases, setCases] = useState<CaseRecord[]>([]);
   const [selectedCase, setSelectedCase] = useState('');
   const [loading, setLoading] = useState(false);
 

@@ -6,10 +6,20 @@ import LoadingSkeleton from './LoadingSkeleton';
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 type Tab = 'http' | 'dns' | 'tls' | 'files' | 'raw';
+interface PacketDetail {
+  src: { ip: string; port: number };
+  dst: { ip: string; port: number };
+  protocol: string;
+  duration?: number | null;
+  bytes_sent?: number | null;
+  bytes_recv?: number | null;
+  protocol_details: Partial<Record<Tab, unknown>>;
+}
+interface FlowEvent { timestamp: number; direction: string; type: string; summary: string; }
 
 const PacketInspector: React.FC<{ uid: string }> = ({ uid }) => {
-  const [detail, setDetail] = useState<any>(null);
-  const [flow, setFlow] = useState<any[]>([]);
+  const [detail, setDetail] = useState<PacketDetail | null>(null);
+  const [flow, setFlow] = useState<FlowEvent[]>([]);
   const [payload, setPayload] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>('http');
@@ -21,16 +31,16 @@ const PacketInspector: React.FC<{ uid: string }> = ({ uid }) => {
       setError('');
       try {
         const [d, f, p] = await Promise.all([
-          fetch(`${API_BASE}/api/v1/packets/${uid}`).then(r => r.json()),
-          fetch(`${API_BASE}/api/v1/packets/${uid}/flow`).then(r => r.json()),
-          fetch(`${API_BASE}/api/v1/packets/payload-preview/${uid}`).then(r => r.json()),
+          fetch(`${API_BASE}/api/v1/packets/${uid}`).then(r => r.json() as Promise<PacketDetail & { detail?: string }>),
+          fetch(`${API_BASE}/api/v1/packets/${uid}/flow`).then(r => r.json() as Promise<{ events?: FlowEvent[] }>),
+          fetch(`${API_BASE}/api/v1/packets/payload-preview/${uid}`).then(r => r.json() as Promise<{ preview?: string }>),
         ]);
         if (d.detail) throw new Error(d.detail);
         setDetail(d);
         setFlow(f.events || []);
         setPayload(p.preview || '');
-      } catch (e: any) {
-        setError(e?.message || 'Failed to load packet details');
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : 'Failed to load packet details');
       } finally {
         setLoading(false);
       }

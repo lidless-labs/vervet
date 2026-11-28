@@ -21,7 +21,9 @@ export function useDefaultVariant(appId: string) {
         const num = parseInt(stored, 10)
         return num >= 1 && num <= 5 ? num : null
       }
-    } catch {}
+    } catch {
+      // Storage may be disabled by the browser; use the in-memory default instead.
+    }
     return null
   })
 
@@ -33,7 +35,9 @@ export function useDefaultVariant(appId: string) {
       } else {
         localStorage.setItem(key, String(safe))
       }
-    } catch {}
+    } catch {
+      // Keep the in-memory preference even when persistent storage is unavailable.
+    }
     setDefaultVariantState(safe)
   }, [key])
 

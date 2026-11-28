@@ -1,7 +1,7 @@
 /**
  * Session View Component - Displays reconstructed network sessions with event timelines.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Network, Clock, ChevronDown, ChevronRight,
   AlertTriangle, Globe, Activity,
@@ -94,11 +94,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
   const [minThreat, setMinThreat] = useState('info');
   const [ipFilter, setIpFilter] = useState('');
 
-  useEffect(() => {
-    fetchSessions();
-  }, [sortBy, minThreat, ipFilter]);
-
-  const fetchSessions = async () => {
+  const fetchSessions = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -119,7 +115,11 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [sortBy, minThreat, ipFilter]);
+
+  useEffect(() => {
+    void fetchSessions();
+  }, [fetchSessions]);
 
   const toggleExpand = async (sessionId: string) => {
     if (expandedId === sessionId) {

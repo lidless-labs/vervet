@@ -104,7 +104,11 @@ const Settings: React.FC = () => {
     }
   };
 
-  const updateNested = (section: keyof AppSettings, key: string, value: any) => {
+  const updateNested = <Section extends keyof AppSettings, Key extends keyof AppSettings[Section]>(
+    section: Section,
+    key: Key,
+    value: AppSettings[Section][Key],
+  ) => {
     if (!settings) return;
     setSettings({
       ...settings,

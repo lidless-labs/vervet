@@ -7,10 +7,12 @@ interface TlsSession {
   uid: string; ts: string; src_ip: string; dst_ip: string; dst_port: number;
   server_name: string; ja3: string; ja3s: string; issuer: string; subject: string;
   not_before: string; not_after: string; self_signed: boolean; expired: boolean;
-  cn_mismatch: boolean; ja3_match: any; score: string; reasons: string[]; mitre: string[];
+  cn_mismatch: boolean; ja3_match: { hash: string; threat: string; description: string } | null; score: string; reasons: string[]; mitre: string[];
 }
 
 interface Stats { total_sessions: number; ja3_matches: number; cert_anomalies: number; unique_servers: number; malicious: number; suspicious: number; clean: number; }
+interface Ja3Entry { hash: string; threat: string; description: string; }
+const SCORE_FILTERS = ['all', 'malicious', 'suspicious', 'clean'] as const;
 
 const ScoreBadge: React.FC<{score: string}> = ({ score }) => {
   const colors: Record<string, string> = {
@@ -24,7 +26,7 @@ const ScoreBadge: React.FC<{score: string}> = ({ score }) => {
 const TlsIntelligence: React.FC = () => {
   const [sessions, setSessions] = useState<TlsSession[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [ja3Db, setJa3Db] = useState<any[]>([]);
+  const [ja3Db, setJa3Db] = useState<Ja3Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<TlsSession | null>(null);
   const [showDb, setShowDb] = useState(false);
@@ -72,10 +74,10 @@ const TlsIntelligence: React.FC = () => {
 
       {/* Filter tabs */}
       <div className="flex gap-2">
-        {['all', 'malicious', 'suspicious', 'clean'].map(f => (
+        {SCORE_FILTERS.map(f => (
           <button key={f} onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-cyan-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-gray-200'}`}>
-            {f} {f !== 'all' && stats ? `(${(stats as any)[f] || 0})` : ''}
+            {f} {f !== 'all' && stats ? `(${stats[f] || 0})` : ''}
           </button>
         ))}
       </div>

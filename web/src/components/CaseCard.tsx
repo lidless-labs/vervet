@@ -1,7 +1,8 @@
 import React from 'react';
+import type { CaseRecord } from '../types/cases';
 
 interface CaseCardProps {
-  item: any;
+  item: CaseRecord;
   onOpen: (id: string) => void;
 }
 

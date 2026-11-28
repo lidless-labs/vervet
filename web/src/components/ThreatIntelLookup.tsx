@@ -25,6 +25,8 @@ interface LookupResult {
   categories: string[];
   results: IntelResult[];
 }
+interface IntelSourceStatus { configured: boolean; type: string; }
+interface IntelServiceStatus { sources: Record<string, IntelSourceStatus>; }
 
 interface ThreatIntelLookupProps {
   className?: string;
@@ -36,7 +38,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState<Record<string, any> | null>(null);
+  const [status, setStatus] = useState<IntelServiceStatus | null>(null);
 
   const isIp = (s: string) => /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s.trim());
 
@@ -53,8 +55,8 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
       const res = await fetch(`${API_BASE}/api/v1/intel/${type}/${encodeURIComponent(q)}`);
       if (!res.ok) throw new Error(`Lookup failed: ${res.status}`);
       setResult(await res.json());
-    } catch (err: any) {
-      setError(err.message || 'Lookup failed');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Lookup failed');
     } finally {
       setLoading(false);
     }
@@ -63,8 +65,10 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
   const handleCheckStatus = async () => {
     try {
       const res = await fetch(`${API_BASE}/api/v1/intel/status`);
-      if (res.ok) setStatus(await res.json());
-    } catch {}
+      if (res.ok) setStatus(await res.json() as IntelServiceStatus);
+    } catch {
+      // Source status is optional; keep the last known status if the service is unavailable.
+    }
   };
 
   return (
@@ -80,7 +84,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
       {/* Status */}
       {status && (
         <div className="flex gap-2 mb-3 flex-wrap">
-          {Object.entries(status.sources || {}).map(([name, info]: [string, any]) => (
+          {Object.entries(status.sources).map(([name, info]) => (
             <span key={name} className={`text-xs px-2 py-1 rounded ${
               info.configured ? 'bg-green-500/20 text-green-400' : 'bg-gray-700/50 text-gray-500'
             }`}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Eye, FileText, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
@@ -31,6 +31,8 @@ const Reports: React.FC = () => {
   const [generating, setGenerating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
+  const selectedReportIdRef = useRef(selectedReportId);
+  selectedReportIdRef.current = selectedReportId;
 
   const selectedReport = useMemo(
     () => reports.find((r) => r.report_id === selectedReportId) || null,
@@ -42,14 +44,15 @@ const Reports: React.FC = () => {
     return new Date(reports[0].generated_at).toLocaleString();
   }, [reports]);
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
+    const selectedIdAtStart = selectedReportIdRef.current;
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/v1/reports/history`);
       if (!res.ok) throw new Error(`Failed loading history: ${res.status}`);
       const data = await res.json();
       setReports(Array.isArray(data?.reports) ? data.reports : []);
-      if (!selectedReportId && data?.reports?.length) {
+      if (!selectedIdAtStart && data?.reports?.length) {
         setSelectedReportId(data.reports[0].report_id);
       }
     } catch (error) {
@@ -58,11 +61,11 @@ const Reports: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadHistory();
-  }, []);
+    void loadHistory();
+  }, [loadHistory]);
 
   const handleGenerate = async () => {
     setGenerating(true);
