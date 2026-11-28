@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CaseTimeline from './CaseTimeline';
 import MarkdownEditor from './MarkdownEditor';
+import type { CaseMetadataPatch, CaseRecord, CaseSeverity, CaseStatus } from '../types/cases';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
 interface CaseDetailProps {
-  item: any;
-  onUpdated: (item: any) => void;
+  item: CaseRecord;
+  onUpdated: (item: CaseRecord) => void;
 }
 
 const tabs = ['Findings', 'Notes', 'IOCs', 'Timeline'] as const;
@@ -16,14 +17,14 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
   const [noteText, setNoteText] = useState('');
   const [tagsInput, setTagsInput] = useState((item.tags || []).join(', '));
 
-  const statusOptions = ['open', 'investigating', 'escalated', 'resolved', 'closed'];
-  const severityOptions = ['low', 'medium', 'high', 'critical'];
+  const statusOptions: CaseStatus[] = ['open', 'investigating', 'escalated', 'resolved', 'closed'];
+  const severityOptions: CaseSeverity[] = ['low', 'medium', 'high', 'critical'];
 
   useEffect(() => {
     setTagsInput((item.tags || []).join(', '));
   }, [item.id, item.tags]);
 
-  const saveMeta = async (patch: Record<string, any>) => {
+  const saveMeta = async (patch: CaseMetadataPatch) => {
     const res = await fetch(`${API_BASE}/api/v1/cases/${item.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -71,10 +72,10 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '200px 200px 1fr', gap: 10, marginTop: 14 }}>
-          <select className="v3-select" value={item.status} onChange={(e) => saveMeta({ status: e.target.value })}>
+          <select className="v3-select" value={item.status} onChange={(e) => saveMeta({ status: e.target.value as CaseStatus })}>
             {statusOptions.map((s) => <option value={s} key={s}>{s}</option>)}
           </select>
-          <select className="v3-select" value={item.severity} onChange={(e) => saveMeta({ severity: e.target.value })}>
+          <select className="v3-select" value={item.severity} onChange={(e) => saveMeta({ severity: e.target.value as CaseSeverity })}>
             {severityOptions.map((s) => <option value={s} key={s}>{s}</option>)}
           </select>
           <input
@@ -101,7 +102,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
               <tbody>
                 {findings.length === 0 ? (
                   <tr><td colSpan={4}>No findings yet.</td></tr>
-                ) : findings.map((f: any) => (
+                ) : findings.map((f) => (
                   <tr key={f.id}>
                     <td>{f.type}</td>
                     <td>{f.summary}</td>
@@ -119,7 +120,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
             <MarkdownEditor value={noteText} onChange={setNoteText} />
             <button className="v3-btn v3-btn-primary" style={{ marginTop: 8 }} onClick={addNote}>Add Note</button>
             <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {notes.map((n: any) => (
+              {notes.map((n) => (
                 <div className="v3-card" key={n.id} style={{ background: '#F8FAFC' }}>
                   <div className="v3-text-muted" style={{ fontSize: 11 }}>{n.author} · {new Date(n.created_at).toLocaleString()}</div>
                   <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{n.content}</div>
@@ -136,7 +137,7 @@ const CaseDetail: React.FC<CaseDetailProps> = ({ item, onUpdated }) => {
               <tbody>
                 {iocs.length === 0 ? (
                   <tr><td colSpan={4}>No IOCs yet.</td></tr>
-                ) : iocs.map((ioc: any) => (
+                ) : iocs.map((ioc) => (
                   <tr key={ioc.id}>
                     <td>{ioc.type}</td>
                     <td className="mono">{ioc.value}</td>

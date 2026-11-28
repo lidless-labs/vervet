@@ -52,7 +52,8 @@ const typeBadgeColor = (t: string): { bg: string; color: string } => {
 };
 
 /* DGA Entropy Scatter tooltip */
-const EntropyTooltip: React.FC<{ active?: boolean; payload?: any[] }> = ({ active, payload }) => {
+interface EntropyDatum { entropy: number; score: number; queryCount: number; domain: string; src_ip: string; }
+const EntropyTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: EntropyDatum }> }> = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
   return (

@@ -84,7 +84,7 @@ const IndicatorRow: React.FC<{ indicator: ThreatIndicator }> = ({ indicator }) =
 
 const HuntResults: React.FC = () => {
   const stats = mockDashboardStats;
-  const criticalAlerts = mockAlerts.filter((a) => a.level === ('critical' as any));
+  const criticalAlerts = mockAlerts.filter((a) => a.level === 'critical');
   const topBeacons = [...mockBeacons].sort((a, b) => b.beacon_score - a.beacon_score).slice(0, 5);
   const topDns = [...mockDnsThreats].sort((a, b) => b.score - a.score).slice(0, 5);
 

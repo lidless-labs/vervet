@@ -6,14 +6,20 @@ import {
 import LoadingSkeleton from './LoadingSkeleton';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+
+interface TopTalker { ip: string; bytes_sent: number; bytes_recv: number; total_bytes: number; connections: number; }
+interface ProtocolSummary { protocol: string; connections: number; total_bytes: number; }
+interface TrafficPoint { timestamp: number; time: string; connections: number; bytes: number; alerts: number; }
+interface HeatmapPoint { src_ip: string; dst_ip: string; threat_score: number; connections: number; alerts: number; }
+interface GeoSummary { connections?: number; dns_queries?: number; alerts?: number; unique_source_ips?: number; unique_domains?: number; }
 const chartTheme = { grid: '#2a2a38', text: '#888', cyan: '#22d3ee', blue: '#3b82f6', red: '#ef4444', purple: '#a855f7', green: '#22c55e' };
 
 const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const [topTalkers, setTopTalkers] = useState<any[]>([]);
-  const [protocols, setProtocols] = useState<any[]>([]);
-  const [timeline, setTimeline] = useState<any[]>([]);
-  const [heatmap, setHeatmap] = useState<any[]>([]);
-  const [summary, setSummary] = useState<any>({});
+  const [topTalkers, setTopTalkers] = useState<TopTalker[]>([]);
+  const [protocols, setProtocols] = useState<ProtocolSummary[]>([]);
+  const [timeline, setTimeline] = useState<TrafficPoint[]>([]);
+  const [heatmap, setHeatmap] = useState<HeatmapPoint[]>([]);
+  const [summary, setSummary] = useState<GeoSummary>({});
   const [loading, setLoading] = useState(true);
   const [ipFilter, setIpFilter] = useState<string>('');
 
@@ -29,11 +35,11 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
           safe(`${API_BASE}/api/v1/analytics/threat-heatmap`),
           safe(`${API_BASE}/api/v1/analytics/geo-summary`),
         ]);
-        setTopTalkers(tt.top_talkers || []);
-        setProtocols(pb.protocols || []);
-        setTimeline(tl.timeline || []);
-        setHeatmap(hm.heatmap || []);
-        setSummary(geo || {});
+        setTopTalkers((tt as { top_talkers?: TopTalker[] }).top_talkers || []);
+        setProtocols((pb as { protocols?: ProtocolSummary[] }).protocols || []);
+        setTimeline((tl as { timeline?: TrafficPoint[] }).timeline || []);
+        setHeatmap((hm as { heatmap?: HeatmapPoint[] }).heatmap || []);
+        setSummary(geo as GeoSummary);
       } finally {
         setLoading(false);
       }
@@ -98,7 +104,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
           <h3 className="text-sm text-gray-300 mb-3">Top Talkers (click to filter)</h3>
           <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={topTalkers} onClick={(state: any) => state?.activePayload?.[0] && setIpFilter(state.activePayload[0].payload.ip)}>
+            <BarChart data={topTalkers} onClick={(state) => state?.activePayload?.[0] && setIpFilter(state.activePayload[0].payload.ip)}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis dataKey="ip" stroke={chartTheme.text} tick={{ fontSize: 10 }} />
               <YAxis stroke={chartTheme.text} />

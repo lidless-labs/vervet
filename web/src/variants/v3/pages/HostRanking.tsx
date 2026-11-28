@@ -64,7 +64,7 @@ const HostRanking: React.FC = () => {
     const c = { critical: 0, high: 0, medium: 0, low: 0 };
     hosts.forEach((h) => {
       const lvl = h.threat_level?.toLowerCase();
-      if (lvl in c) (c as any)[lvl] += 1;
+      if (lvl === 'critical' || lvl === 'high' || lvl === 'medium' || lvl === 'low') c[lvl] += 1;
     });
     return c;
   }, [hosts]);
@@ -97,7 +97,7 @@ const HostRanking: React.FC = () => {
               <Search size={14} style={{ position: 'absolute', top: 9, left: 8, color: '#94A3B8' }} />
               <input className="v3-input" style={{ paddingLeft: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search IP..." />
             </div>
-            <select className="v3-select" value={sortBy} onChange={(e) => setSortBy(e.target.value as any)}>
+            <select className="v3-select" value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)}>
               <option value="score">Sort: Threat Score</option>
               <option value="beacons">Sort: Beacon Count</option>
               <option value="alerts">Sort: Alert Count</option>

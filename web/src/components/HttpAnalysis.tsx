@@ -9,6 +9,7 @@ interface HttpSession {
   request_body_len: number; response_body_len: number;
   anomalies: string[]; score: string; mitre: string[];
 }
+interface HttpStats { total_requests: number; anomalies_found: number; malicious: number; suspicious: number; }
 
 const ScoreBadge: React.FC<{score: string}> = ({ score }) => {
   const c: Record<string, string> = { malicious: 'bg-red-500/20 text-red-400', suspicious: 'bg-amber-500/20 text-amber-400', clean: 'bg-emerald-500/20 text-emerald-400' };
@@ -22,7 +23,7 @@ const MethodBadge: React.FC<{method: string}> = ({ method }) => {
 
 const HttpAnalysis: React.FC = () => {
   const [sessions, setSessions] = useState<HttpSession[]>([]);
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<HttpStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<HttpSession | null>(null);
   const [filter, setFilter] = useState('all');
@@ -33,7 +34,7 @@ const HttpAnalysis: React.FC = () => {
       await fetch(`${API}/api/v1/http/analyze`, { method: 'POST' });
       const [sRes, stRes] = await Promise.all([fetch(`${API}/api/v1/http/sessions`), fetch(`${API}/api/v1/http/stats`)]);
       setSessions((await sRes.json()).sessions || []);
-      setStats(await stRes.json());
+      setStats(await stRes.json() as HttpStats);
     } finally { setLoading(false); }
   };
 
