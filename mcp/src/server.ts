@@ -12,6 +12,12 @@ export function validateVervetUrl(value: string | undefined): string {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new Error("VERVET_URL must use the HTTP or HTTPS protocol");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("VERVET_URL must not include credentials. Use VERVET_API_KEY instead");
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error("VERVET_URL must not include a query string or fragment");
+  }
   return parsed.toString().replace(/\/+$/, "");
 }
 

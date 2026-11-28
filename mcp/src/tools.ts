@@ -45,6 +45,39 @@ function projectHostProfile(value: unknown): Record<string, unknown> {
 }
 
 export type Fetcher = typeof fetch;
+
+const MAX_ERROR_BODY_BYTES = 64 * 1024;
+
+// Read at most MAX_ERROR_BODY_BYTES of an error body so a large proxy page is never buffered whole.
+async function readErrorBody(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (total < MAX_ERROR_BODY_BYTES) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.length;
+  }
+  await reader.cancel().catch(() => undefined);
+  if (total > MAX_ERROR_BODY_BYTES) return "";
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+function redactKey(text: string, apiKey: string | undefined): string {
+  if (!apiKey) return text;
+  let redacted = text.split(apiKey).join("[redacted]");
+  const encoded = encodeURIComponent(apiKey);
+  if (encoded !== apiKey) redacted = redacted.split(encoded).join("[redacted]");
+  return redacted;
+}
 export function createTools(baseUrl: string, apiKey: string | undefined, timeoutMs: number, fetcher: Fetcher = fetch): ToolDefinition[] {
   const base = baseUrl.replace(/\/+$/, "");
   async function request(path: string, method: "GET" | "POST" = "GET"): Promise<unknown> {
@@ -57,7 +90,7 @@ export function createTools(baseUrl: string, apiKey: string | undefined, timeout
         signal: controller.signal,
       });
       if (!response.ok) {
-        const body = await response.text();
+        const body = await readErrorBody(response);
         let detail = "";
         try {
           const parsed: unknown = JSON.parse(body);
@@ -67,7 +100,7 @@ export function createTools(baseUrl: string, apiKey: string | undefined, timeout
         } catch {
           // Non-JSON error bodies do not carry a FastAPI detail field.
         }
-        if (apiKey && detail) detail = detail.split(apiKey).join("[redacted]");
+        detail = redactKey(detail, apiKey);
         detail = detail.slice(0, 500);
         throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
       }

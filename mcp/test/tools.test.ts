@@ -184,6 +184,30 @@ test("VERVET_URL trims valid HTTP URLs and rejects invalid schemes", () => {
   assert.equal(validateVervetUrl(undefined), "http://localhost:8000");
   assert.throws(() => validateVervetUrl("ftp://vervet.example"), /HTTP or HTTPS/);
   assert.throws(() => validateVervetUrl("not a URL"), /valid absolute HTTP or HTTPS URL/);
+  assert.throws(() => validateVervetUrl("https://user:pass@vervet.example"), /must not include credentials/); // content-guard: allow pii/email
+  assert.throws(() => validateVervetUrl("https://vervet.example/api?x=1"), /query string or fragment/);
+  assert.throws(() => validateVervetUrl("https://vervet.example/api#top"), /query string or fragment/);
+});
+
+test("a URL-encoded API key in an error detail is redacted", async () => {
+  const key = ["key", "with", "reserved+chars/="].join("-");
+  const fetcher: Fetcher = async () => new Response(JSON.stringify({ detail: `bad ${encodeURIComponent(key)} and ${key}` }), { status: 401 });
+  const [tool] = createTools(backend, key, 1000, fetcher);
+  await assert.rejects(tool.handler({ limit: 10 }), (error: unknown) => {
+    assert.equal((error as Error).message, "HTTP 401: bad [redacted] and [redacted]");
+    return true;
+  });
+});
+
+test("an oversized or non-JSON error body falls back to the bare status", async () => {
+  const huge = JSON.stringify({ detail: "y".repeat(200 * 1024) });
+  for (const body of [huge, "<html>502 Bad Gateway</html>"]) {
+    const [tool] = createTools(backend, undefined, 1000, async () => new Response(body, { status: 502 }));
+    await assert.rejects(tool.handler({ limit: 10 }), (error: unknown) => {
+      assert.equal((error as Error).message, "HTTP 502");
+      return true;
+    });
+  }
 });
 
 test("MCP protocol lists all tools with read-only annotations", async () => {
