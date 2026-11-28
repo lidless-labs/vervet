@@ -5,6 +5,7 @@ Provides REST endpoints for network log analysis and threat hunting.
 import os
 import sys
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
 from api.dependencies.auth import api_key_auth
@@ -36,8 +37,6 @@ if not settings.api_key:
         "Set VERVET_ENV=production and VERVET_API_KEY for production use."
     )
 
-
-from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(application):

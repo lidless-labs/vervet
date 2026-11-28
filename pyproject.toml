@@ -9,6 +9,4 @@ target-version = "py312"
 select = ["E4", "E7", "E9", "F"]
 
 [tool.ruff.lint.per-file-ignores]
-"api/main.py" = ["E402"]
 "api/models/__init__.py" = ["F403", "F405"]
-"tests/test_evidence_record.py" = ["F841"]

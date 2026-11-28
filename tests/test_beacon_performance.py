@@ -117,7 +117,7 @@ def test_performance():
         print("\n--- Top 5 Detected Beacons ---")
         for i, beacon in enumerate(beacons[:5], 1):
             print(f"{i}. {beacon.src_ip} -> {beacon.dst_ip}:{beacon.dst_port}")
-        print(f"   Score: {beacon.beacon_score:.1f}, Jitter: {beacon.jitter_pct:.1f}%, Connections: {beacon.connection_count}")
+            print(f"   Score: {beacon.beacon_score:.1f}, Jitter: {beacon.jitter_pct:.1f}%, Connections: {beacon.connection_count}")
 
 if __name__ == "__main__":
     try:

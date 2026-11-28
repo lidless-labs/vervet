@@ -483,6 +483,8 @@ class SuricataAnalyzer:
 
     def _parse_timestamp(self, timestamp_str: str) -> float:
         """Parse ISO 8601 timestamp to Unix timestamp."""
+        if not isinstance(timestamp_str, str):
+            return 0.0
         try:
             dt = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))
             return dt.timestamp()
