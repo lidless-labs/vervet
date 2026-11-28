@@ -36,6 +36,8 @@ jobs:
         run: pip install -r requirements-test.txt
       - name: Run tests
         run: python -m pytest -q
+      - name: Lint Python
+        run: ruff check api tests
 
   frontend:
     name: Frontend (build)

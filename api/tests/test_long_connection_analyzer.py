@@ -219,9 +219,10 @@ class TestLongConnectionAnalyzer:
         results_standard = analyzer.analyze_connections([conn_standard])
         results_nonstandard = analyzer.analyze_connections([conn_nonstandard])
 
-        if results_nonstandard:
-            # Non-standard port should contribute to score
-            assert results_nonstandard[0].score > 0
+        assert len(results_standard) == 1
+        assert len(results_nonstandard) == 1
+        # Non-standard port should contribute to a higher score.
+        assert results_nonstandard[0].score > results_standard[0].score
 
     def test_bidirectional_detection(self):
         """Test detection of bidirectional traffic."""

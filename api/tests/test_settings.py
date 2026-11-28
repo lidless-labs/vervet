@@ -1,7 +1,4 @@
 """Tests for settings router."""
-import os
-import json
-import pytest
 from unittest.mock import patch
 
 from api.routers.settings import _load_settings, _save_settings, _mask_key, DEFAULT_SETTINGS

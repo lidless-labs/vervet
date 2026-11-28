@@ -2,7 +2,6 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from dataclasses import dataclass
-from typing import Optional
 
 from api.routers.search import global_search
 

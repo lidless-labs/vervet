@@ -1,6 +1,5 @@
 """Tests for workflow manager service."""
 import pytest
-from unittest.mock import patch, MagicMock
 
 from api.services.workflow_manager import WorkflowManager, JobStatus
 

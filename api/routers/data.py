@@ -12,7 +12,7 @@ import logging
 from api.services.log_store import log_store
 from api.services.unified_threat_engine import UnifiedThreatEngine
 from api.services.timeline_builder import build_timeline
-from api.parsers.unified import Connection, DnsQuery, Alert
+from api.parsers.unified import Connection
 from api.dependencies.auth import api_key_auth
 
 logger = logging.getLogger(__name__)

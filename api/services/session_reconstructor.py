@@ -7,7 +7,6 @@ within a configurable time window (default 5 min gap = new session).
 from typing import List, Dict, Optional
 from dataclasses import dataclass, field
 from collections import defaultdict
-from datetime import datetime, timezone
 import hashlib
 
 from api.services.log_store import LogStore

@@ -14,7 +14,7 @@ Scoring methodology:
 - MITRE technique mapping based on signature and category
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -483,10 +483,12 @@ class SuricataAnalyzer:
 
     def _parse_timestamp(self, timestamp_str: str) -> float:
         """Parse ISO 8601 timestamp to Unix timestamp."""
+        if not isinstance(timestamp_str, str):
+            return 0.0
         try:
             dt = datetime.fromisoformat(timestamp_str.replace("Z", "+00:00"))
             return dt.timestamp()
-        except:
+        except (ValueError, TypeError):
             return 0.0
 
     def detect_patterns(self, scored_alerts: List[AlertScore]) -> List[AlertPattern]:

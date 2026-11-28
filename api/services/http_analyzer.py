@@ -5,7 +5,6 @@ Detects unusual user-agents, methods, large POSTs, directory traversal, suspicio
 import random
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timedelta
-from typing import Optional
 
 SUSPICIOUS_USER_AGENTS = [
     "python-requests/2.28.0", "curl/7.88.1", "Go-http-client/1.1",

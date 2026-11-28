@@ -1,13 +1,18 @@
 """Regressions for Vervet's file-backed evidence export slice. All providers are mocked."""
 import json
+import re
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator, FormatChecker
 
 from api.dependencies.auth import api_key_auth
 from api.routers import bundles, cases, integrations
+from api.services.annotations import AnnotationsService
+from api.services.bundle_exporter import BundleExporter
 from api.services.case_manager import CaseManager
 
 
@@ -99,12 +104,6 @@ def test_mock_provider_results_persist_bounded_and_deduplicate(client, manager, 
     assert len(text) < 2000
     assert 'SECRET' not in text and 'private.invalid' not in text and 'payload' not in text
 
-from pathlib import Path
-import re
-from jsonschema import Draft202012Validator, FormatChecker
-from api.services.annotations import AnnotationsService
-from api.services.bundle_exporter import BundleExporter
-
 FIXTURES = Path(__file__).parent / 'fixtures' / 'evidence-record'
 CHECKER = FormatChecker()
 
@@ -185,7 +184,7 @@ def test_export_provenance_annotation_and_legacy(client, manager, exporter):
 @pytest.mark.parametrize('provider', ['misp', 'wazuh'])
 def test_provider_summary_export(client, manager, exporter, monkeypatch, provider):
     case = manager.create_case({'title': 'Summary export'})
-    ioc = manager.add_ioc(case['id'], {'value': '203.0.113.4'})
+    manager.add_ioc(case['id'], {'value': '203.0.113.4'})
     hit = {'id': 'alert-1', 'timestamp': '2026-09-29T10:00:00Z', 'rule': {'mitre': {'id': ['T1059.001']}}}
     class MockProvider:
         configured = True
@@ -239,9 +238,9 @@ def test_invalid_source_offsets_stay_null(time):
 def test_annotation_latest_aware_instant_wins(manager, exporter):
     service, annotations = exporter
     case = manager.create_case({'title': 'Annotation chronology'})
-    finding = manager.add_finding(case['id'], {'type': 'connection', 'summary': 'Flow', 'related_connection_uid': 'C-offset'})
-    old = annotations.create({'target_type': 'connection', 'target_id': 'C-offset', 'content': 'Older', 'author': 'old-reviewer', 'verdict': 'benign'})
-    latest = annotations.create({'target_type': 'connection', 'target_id': 'C-offset', 'content': 'Latest', 'author': 'latest-reviewer', 'verdict': 'malicious'})
+    manager.add_finding(case['id'], {'type': 'connection', 'summary': 'Flow', 'related_connection_uid': 'C-offset'})
+    annotations.create({'target_type': 'connection', 'target_id': 'C-offset', 'content': 'Older', 'author': 'old-reviewer', 'verdict': 'benign'})
+    annotations.create({'target_type': 'connection', 'target_id': 'C-offset', 'content': 'Latest', 'author': 'latest-reviewer', 'verdict': 'malicious'})
     items = annotations._read_all()
     items[0]['updated_at'] = '2026-09-29T12:00:00+02:00'
     items[1]['updated_at'] = '2026-09-29T11:00:00Z'
@@ -364,7 +363,7 @@ def test_multi_record_export_reads_annotations_once_and_preserves_decisions(mana
 @pytest.mark.parametrize('provider', ['misp', 'wazuh'])
 def test_no_hits_and_malformed_hits_still_bounded(client, manager, exporter, monkeypatch, provider):
     case = manager.create_case({'title': 'No hits'})
-    ioc = manager.add_ioc(case['id'], {'value': '203.0.113.4'})
+    manager.add_ioc(case['id'], {'value': '203.0.113.4'})
     results = []
     class MockProvider:
         configured = True
@@ -479,7 +478,7 @@ def test_valid_leap_second_provenance_preserves_text(manager, exporter, time):
     from api.services.evidence_summary import timestamp
     assert timestamp(time) == time
     case = manager.create_case({'title': 'Leap second provenance'})
-    finding = manager.add_finding(case['id'], {'type': 'connection', 'summary': 'Flow', 'related_connection_uid': 'C-leap', 'observed_at': time})
+    manager.add_finding(case['id'], {'type': 'connection', 'summary': 'Flow', 'related_connection_uid': 'C-leap', 'observed_at': time})
     payload = exporter[0].export_evidence_record(case['id'])
     assert payload['records'][0]['source']['observed_at'] == time
     validate(payload)

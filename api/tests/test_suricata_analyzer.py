@@ -46,6 +46,11 @@ class TestSuricataAnalyzer:
         analyzer = SuricataAnalyzer()
         assert analyzer.min_score_threshold == 40.0
 
+    @pytest.mark.parametrize("timestamp", [None, 123])
+    def test_parse_timestamp_non_string_returns_zero(self, timestamp):
+        analyzer = SuricataAnalyzer()
+        assert analyzer._parse_timestamp(timestamp) == 0.0
+
     def test_analyze_empty_alerts(self):
         """Test analyzing empty alert list."""
         analyzer = SuricataAnalyzer()

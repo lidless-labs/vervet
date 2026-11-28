@@ -5,6 +5,7 @@ Provides REST endpoints for network log analysis and threat hunting.
 import os
 import sys
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
 from api.dependencies.auth import api_key_auth
@@ -37,12 +38,11 @@ if not settings.api_key:
     )
 
 
-from contextlib import asynccontextmanager
-
 @asynccontextmanager
 async def lifespan(application):
     """Startup: load demo data if enabled."""
-    import os, traceback
+    import os
+    import traceback
     raw_env = os.environ.get("VERVET_DEMO_MODE", "unset")
     demo = getattr(settings, "demo_mode", False)
     print(f"[STARTUP] Demo check: env={raw_env}, settings.demo_mode={demo}", flush=True)

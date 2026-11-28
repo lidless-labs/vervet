@@ -1,5 +1,4 @@
 """Tests for session reconstruction logic."""
-import pytest
 from unittest.mock import MagicMock
 from dataclasses import dataclass
 

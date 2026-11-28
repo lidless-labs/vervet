@@ -15,9 +15,8 @@ Scoring methodology:
 """
 
 import ipaddress
-from typing import List, Dict, Set
+from typing import List
 from dataclasses import dataclass
-from collections import defaultdict
 
 from api.parsers.unified import Connection
 from api.models.threat import ThreatLevel, MitreMapping

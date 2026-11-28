@@ -87,8 +87,6 @@ class AnomalyDetector:
         if not buckets:
             return anomalies
 
-        byte_values = np.array([b["bytes"] for b in buckets.values()], dtype=float)
-        conn_values = np.array([b["connections"] for b in buckets.values()], dtype=float)
         byte_mean = baseline["traffic_volume"].get("bytes_per_hour_mean", 0.0)
         byte_std = max(1.0, baseline["traffic_volume"].get("bytes_per_hour_std", 0.0))
         conn_mean = baseline["traffic_volume"].get("connections_per_hour_mean", 0.0)

@@ -11,12 +11,10 @@ from api.parsers.suricata_parser import SuricataParser
 from api.parsers.unified import (
     normalize_zeek_conn,
     normalize_zeek_dns,
-    normalize_suricata_flow,
-    normalize_suricata_dns,
     normalize_suricata_alert,
 )
 from api.models.zeek import ConnLog, DnsLog, HttpLog
-from api.models.suricata import SuricataAlert, SuricataFlow, SuricataDns
+from api.models.suricata import SuricataAlert
 
 
 # Fixture paths

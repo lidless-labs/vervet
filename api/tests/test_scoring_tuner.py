@@ -1,7 +1,5 @@
 """Tests for scoring tuner weight management."""
-import json
 import os
-import pytest
 
 from api.routers.scoring import _normalize_weights, _load_weights, _save_weights, DEFAULT_WEIGHTS, WEIGHTS_FILE
 

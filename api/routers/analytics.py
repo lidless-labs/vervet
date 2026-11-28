@@ -1,7 +1,6 @@
 """
 Dashboard Analytics Router - Trend charts, top talkers, protocol breakdown, attack heatmap.
 """
-from typing import Optional
 from collections import defaultdict
 from datetime import datetime, timezone
 from fastapi import APIRouter, Query

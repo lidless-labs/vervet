@@ -12,8 +12,7 @@ import logging
 import time
 import threading
 from typing import Dict, Optional
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 

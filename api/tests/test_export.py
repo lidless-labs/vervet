@@ -4,7 +4,6 @@ import io
 import json
 import xml.etree.ElementTree as ET
 
-import pytest
 
 from api.routers.export import _export_csv, _export_stix, _export_openioc
 

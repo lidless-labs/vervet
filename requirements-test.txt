@@ -2,3 +2,6 @@
 
 # Evidence-record schema validation (test-only)
 jsonschema==4.26.0
+
+# Python lint (CI and Makefile)
+ruff==0.17.6

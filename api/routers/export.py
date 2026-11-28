@@ -11,7 +11,7 @@ from typing import Optional
 from fastapi import APIRouter, Query, Response
 from fastapi.responses import StreamingResponse
 
-from api.services.log_store import LogStore, log_store
+from api.services.log_store import log_store
 from api.services.unified_threat_engine import UnifiedThreatEngine
 from api.models.threat import ThreatLevel
 
@@ -206,11 +206,11 @@ def _export_openioc(iocs: list) -> Response:
             search = "Network/String"
             content_type = "string"
 
-        lines.append(f'      <IndicatorItem condition="is">')
+        lines.append('      <IndicatorItem condition="is">')
         lines.append(f'        <Context document="ioc" search="{search}" type="mir" />')
         lines.append(f'        <Content type="{content_type}">{ioc["indicator"]}</Content>')
         lines.append(f'        <Comment>{ioc["severity"]} severity - {ioc.get("context", "")}</Comment>')
-        lines.append(f'      </IndicatorItem>')
+        lines.append('      </IndicatorItem>')
 
     lines.extend([
         '    </Indicator>',

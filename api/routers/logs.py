@@ -3,7 +3,7 @@ Log ingestion and retrieval endpoints.
 Handles uploading and querying Zeek and Suricata logs.
 """
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
-from typing import List, Annotated
+from typing import Annotated
 
 from api.dependencies.auth import api_key_auth
 

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 import ipaddress
 
-from api.models.threat import ThreatLevel, ThreatScore, ThreatIndicator, MitreMapping
+from api.models.threat import ThreatLevel, ThreatIndicator, MitreMapping
 from api.services.unified_threat_engine import UnifiedThreatEngine
 from api.services.log_store import LogStore
 from api.dependencies.auth import api_key_auth
@@ -133,7 +133,7 @@ async def get_threat_scores(
         except ValueError:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid threat level. Must be one of: critical, high, medium, low, info"
+                detail="Invalid threat level. Must be one of: critical, high, medium, low, info"
             )
     else:
         profiles = engine.get_top_threats(limit=limit)
@@ -244,7 +244,7 @@ async def get_threat_indicators(
         except ValueError:
             raise HTTPException(
                 status_code=400,
-                detail=f"Invalid severity. Must be one of: critical, high, medium, low, info"
+                detail="Invalid severity. Must be one of: critical, high, medium, low, info"
             )
 
     # Filter by type

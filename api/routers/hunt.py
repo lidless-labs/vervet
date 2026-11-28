@@ -2,13 +2,12 @@
 Threat hunting endpoints for beacon detection and analysis.
 """
 from fastapi import APIRouter, HTTPException, Query, Depends
-from typing import Optional, Annotated
+from typing import Annotated
 import logging
 import ipaddress
 
 from api.services.log_store import log_store
 from api.services.beacon_analyzer import BeaconAnalyzer
-from api.models.beacon import BeaconResult, BeaconDetailedResult
 from api.dependencies.auth import api_key_auth
 
 logger = logging.getLogger(__name__)

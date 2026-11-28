@@ -2,7 +2,6 @@
 Workflow Router: PCAP upload-and-analyze pipeline.
 """
 import os
-import shutil
 import tempfile
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Query, Request

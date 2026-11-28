@@ -110,8 +110,8 @@ pip install -r requirements-test.txt
 python -m pytest -q
 ```
 
-`requirements-test.txt` includes the existing backend requirements and the
-pinned evidence-record schema validator. Docker installs `requirements.txt`.
+`requirements-test.txt` includes the existing backend requirements, the pinned
+evidence-record schema validator, and Ruff. Docker installs `requirements.txt`.
 
 ## What it detects
 
