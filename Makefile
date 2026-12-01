@@ -8,19 +8,19 @@ help:
 	@echo "  make dev              - Start both backend and frontend in development mode"
 	@echo "  make dev-backend      - Start backend API server (FastAPI)"
 	@echo "  make dev-frontend     - Start frontend dev server (Vite)"
-	@echo "  make build            - Build production bundles for both backend and frontend"
+	@echo "  make build            - Build the frontend production bundle"
 	@echo "  make build-backend    - Build backend (no-op, Python doesn't need building)"
 	@echo "  make build-frontend   - Build frontend production bundle"
 	@echo "  make clean            - Remove build artifacts and caches"
-	@echo "  make test             - Run all tests"
-	@echo "  make test-backend     - Run backend tests (pytest)"
+	@echo "  make test             - Run backend tests (excluding slow tests by default)"
+	@echo "  make test-backend     - Run the default pytest suite"
 	@echo "  make fixtures         - Regenerate all fixture data"
 	@echo "  make install          - Install all dependencies"
 	@echo "  make install-backend  - Install Python dependencies"
 	@echo "  make install-frontend - Install Node.js dependencies"
-	@echo "  make lint             - Run backend linter (ruff)"
+	@echo "  make lint             - Run backend and frontend linters"
 	@echo "  make lint-backend     - Run backend linter (ruff)"
-	@echo "  make lint-frontend    - Run frontend linter (blocked on TypeScript and ESLint upgrade)"
+	@echo "  make lint-frontend    - Run frontend linter (ESLint)"
 	@echo ""
 
 # Development
@@ -96,7 +96,7 @@ install-frontend:
 	@echo "✓ Frontend dependencies installed"
 
 # Linting
-lint: lint-backend
+lint: lint-backend lint-frontend
 	@echo "✓ Linting complete"
 
 lint-backend:
