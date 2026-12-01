@@ -41,14 +41,15 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-Install frontend dependencies and run the frontend build gate:
+Install frontend dependencies and run the frontend lint and build checks used in CI:
 
 ```bash
 npm ci
+npm run lint
 npm run build
 ```
 
-The current `npm run lint` setup is not a gate yet and is tracked separately. It needs an ESLint configuration and a typescript-eslint version that supports the locked TypeScript version. Do not report lint as passing until that work is complete.
+Run `make lint` from the repository root to check both the backend with Ruff and the frontend with ESLint.
 
 Build the production container image:
 
