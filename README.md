@@ -61,7 +61,7 @@ Set API environment variables before starting Uvicorn or in the Compose service 
 | `VERVET_DEMO_MODE` | `false` (`true` in Compose) | Load bundled demo data at startup. |
 | `VERVET_LOG_ROOT` | Unset | Confine directory ingestion to a configured tree. |
 | `VERVET_API_PREFIX` | `/api/v1` | Prefix for the analysis, ingest, and other resource routes. Keep the default for MCP. |
-| `VERVET_CASES_DIR` | `data/cases` | Directory for saved cases. |
+| `VERVET_CASES_DIR` | Not supported | Cases are stored in `data/cases` by the current case manager. |
 | `VERVET_SETTINGS_FILE` | `vervet_settings.json` | File for runtime settings. Docker uses `/app/data/vervet_settings.json`. |
 | `VERVET_SCORING_WEIGHTS_FILE` | `api/config/scoring_weights.json` | File for scoring weights. Docker uses `/app/data/scoring_weights.json`. |
 | `VERVET_RATE_LIMIT_ENABLED`, `VERVET_RATE_LIMIT_HOURLY`, `VERVET_RATE_LIMIT_DAILY` | `true`, `5`, `15` | Enable upload rate limits and set per-IP hourly and daily quotas. |
