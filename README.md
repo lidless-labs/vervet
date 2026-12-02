@@ -1,195 +1,107 @@
-<p align="center">
-  <img src="docs/assets/vervet-social-preview.jpg" alt="vervet social preview" width="900">
-</p>
-
-<p align="center">
-  <a href="https://lidless.dev"><img src="docs/assets/marks/vervet-circle.png" width="48" alt="Lidless Labs"></a>
-</p>
-<h1 align="center">Vervet</h1>
-
-<p align="center">
-  <strong>Vervet reads your Zeek and Suricata logs and tells you which hosts are compromised and why.</strong>
-</p>
-
-<p align="center">
-  <a href="https://vervet.dev"><strong>Website</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://demo.vervet.dev">Live demo</a>
-</p>
-
-<p align="center">
-  <img src="https://shieldcn.dev/github/ci/lidless-labs/vervet.svg?branch=main&workflow=ci.yml" alt="CI">
-  <img src="https://shieldcn.dev/badge/version-0.1.0-blue.svg" alt="Version 0.1.0">
-  <img src="https://shieldcn.dev/badge/python-3.12%2B-3776AB.svg?logo=python&logoColor=white" alt="Python 3.12+">
-  <img src="https://shieldcn.dev/badge/react-18-61DAFB.svg?logo=react&logoColor=0f172a" alt="React 18">
-  <img src="https://shieldcn.dev/badge/MITRE_ATT%26CK-mapped-f97316.svg" alt="MITRE ATT&CK mapped">
-  <img src="https://shieldcn.dev/badge/license-Apache--2.0-green.svg" alt="Apache-2.0">
-</p>
-
-Point Vervet at a directory of Zeek and Suricata logs and it surfaces the threats hiding in them: C2 beacons phoning home on a fixed interval, DNS tunneling and DGA domains, data exfiltration, lateral movement, and long-lived connections that shouldn't exist. Every flagged host gets a transparent risk score with the **evidence chain that produced it** and the **MITRE ATT&CK techniques** it maps to, so an analyst sees not just *what* fired but *why*. It runs as a single container on your own hardware. No cloud, no telemetry, no live tap required, and it never touches your network, it only reads logs you already collect.
-
-Vervet is for blue teams, SOC analysts, and MSSPs who run Zeek or Suricata and want the analyst layer that hunts the logs for them, the way RITA and AC-Hunter do for beaconing, but UI-first, MITRE-mapped, and speaking both sensors.
-
-## MCP server
-
-The read-only TypeScript MCP server exposes Vervet findings and cases over stdio. See [`mcp/README.md`](mcp/README.md) for setup, client configuration, and response field details.
-
-| Tool | Route |
-| --- | --- |
-| `vervet_list_threats` | `GET /api/v1/analysis/threats` |
-| `vervet_get_host` | `GET /api/v1/analysis/threats/{ip}` |
-| `vervet_list_beacons` | `GET /api/v1/hunt/beacons` |
-| `vervet_list_dns_threats` | `GET /api/v1/hunt/dns/threats` |
-| `vervet_host_deep_dive` | `GET /api/v1/hosts/{ip}/deep-dive` |
-| `vervet_list_cases` | `GET /api/v1/cases` |
-| `vervet_get_case` | `GET /api/v1/cases/{id}` |
-| `vervet_export_case_evidence` | `POST /api/v1/cases/{id}/export?format=evidence-record` |
-
-<p align="center">
-  <strong>▶ Try the live demo: <a href="https://demo.vervet.dev">demo.vervet.dev</a></strong><br>
-  <sub>No install. Real (sanitized) traffic with a C2 beacon and DNS tunnel already detected.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/assets/screenshots/beacons.png" alt="Vervet beacon analysis: scatter plot of score vs interval with per-beacon detail">
-</p>
-
-<p align="center">
-  <img src="docs/assets/screenshots/threats.png" width="49%" alt="Per-host threat scoring mapped to MITRE ATT&CK by tactic">
-  <img src="docs/assets/screenshots/dashboard.png" width="49%" alt="SOC dashboard overview">
-</p>
-
-<p align="center"><sub>Demo data: real Zeek logs (sanitized) with a synthetic C2 beacon and DNS-tunnel scenario layered in. Every address is an RFC 5737 / RFC 2544 documentation range.</sub></p>
+# Vervet
 
 ## What it does
 
-Vervet is a self-hosted network threat hunting platform for Zeek and Suricata logs. It parses existing log files into a common event model, runs deterministic detection engines for beaconing, DNS abuse, DGA domains, fast-flux, lateral movement, long connections, and Suricata alerts, then rolls findings into per-host risk scores with evidence chains and MITRE ATT&CK mappings.
+Vervet is a self-hosted workbench for hunting threats in Zeek and Suricata logs. It scores hosts using signals such as periodic beacons, DNS tunneling, and IDS alerts. The React workbench lets analysts inspect the reasons for a score, follow MITRE ATT&CK mappings, and save findings to cases.
 
-It serves a FastAPI backend and React UI from one container, supports demo data for evaluation, accepts batch directory ingestion, and exposes REST endpoints for cases, reports, rules, exports, live ingest, and integrations with TheHive, Wazuh, and MISP.
+This README describes [the current source on main](https://github.com/lidless-labs/vervet/tree/main). The latest GitHub release, [v0.1.1](https://github.com/lidless-labs/vervet/releases/tag/v0.1.1), predates the MCP server. Both npm manifests on main are private and declare version `0.1.0`. Lidless Labs Vervet has no public npm or PyPI package. The [npm package named `vervet`](https://registry.npmjs.org/vervet/latest) belongs to another project.
 
+## Install and run
 
-## Install
+### Docker Compose
 
-Demo mode loads a realistic sample environment so the dashboard shows scored, explained threats immediately:
-
-```bash
+```sh
 git clone https://github.com/lidless-labs/vervet.git
 cd vervet
 docker compose up -d --build
-curl http://localhost:8000/health
 ```
 
-Expected output:
+Open port 8000 on the local loopback address. The container serves the workbench at `/`, FastAPI documentation at `/docs`, and a health check at `/health`. Compose enables demo data and binds the published port to loopback. Stop the service with `docker compose down`.
 
-```json
-{"status":"healthy"}
-```
+For your own logs, set `VERVET_DEMO_MODE` to `false` in [docker-compose.yml](docker-compose.yml), mount a directory such as `./logs` at `/logs` read-only, and set `VERVET_LOG_ROOT` to `/logs`. Start the service and call `POST /api/v1/ingest/directory` with the JSON body `{"path":"/logs"}`. The batch loader reads Zeek connection and DNS logs in newline-delimited JSON and Suricata `eve.json` flows, DNS events, and alerts. Loading a directory replaces the current batch.
 
-The container serves the API and the web UI on the same port and seeds the demo data on startup. Stop it with `docker compose down`.
+### Run from source
 
-## Run it on your own logs
+Use Python 3.12 and Node.js 20.19+ within the 20.x line or Node.js 22.12+. CI uses Node.js 20 and the Docker frontend build uses Node.js 22. Python dependencies may require a compiler, `pkg-config`, and Cairo headers.
 
-```bash
-# Point it at your Zeek/Suricata log directory instead of the demo data
-docker compose run --rm -e VERVET_DEMO_MODE=false \
-  -v /var/log/zeek:/logs:ro vervet
-```
-
-Then upload or ingest logs from the UI, or via the REST API:
-
-```bash
-# Zeek conn/dns/http/ssl logs and Suricata eve.json are all accepted
-curl -X POST http://localhost:8000/api/v1/ingest/directory \
-  -H "X-API-Key: $VERVET_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"path": "/logs"}'
-```
-
-### Without Docker (development)
-
-```bash
-# Backend (FastAPI) on :8000
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-VERVET_DEMO_MODE=true uvicorn api.main:app --host 0.0.0.0 --port 8000
-
-# Frontend (Vite dev server) on :5174, in another terminal
-npm install && npm run dev
+VERVET_DEMO_MODE=true uvicorn api.main:app --port 8000
 ```
 
-`make dev` starts both at once. See the [Makefile](Makefile) for individual targets.
+In a second terminal at the repository root, run the Vite dev server. It serves the workbench on port 5174 and proxies API requests to port 8000 by default.
 
-To run the backend tests, install the test dependencies:
-
-```bash
-pip install -r requirements-test.txt
-python -m pytest -q
+```sh
+npm ci
+npm run dev -- --host localhost
 ```
 
-`requirements-test.txt` includes the existing backend requirements, the pinned
-evidence-record schema validator, and Ruff. Docker installs `requirements.txt`.
+### MCP server
 
-## What it detects
+The TypeScript MCP server runs over stdio and calls a running Vervet API. Build it with `npm --prefix mcp ci` and `npm --prefix mcp run build`. Configure your client to launch `node` with the path to `mcp/dist/index.js` as its argument. See the [MCP setup guide](mcp/README.md) for client configuration and response fields.
 
-| Detection | What it finds | Maps to |
+| Task | Tools |
+| --- | --- |
+| Threats and hosts | `vervet_list_threats`, `vervet_get_host`, `vervet_host_deep_dive` |
+| C2 and DNS hunts | `vervet_list_beacons`, `vervet_list_dns_threats` |
+| Cases and evidence | `vervet_list_cases`, `vervet_get_case`, `vervet_export_case_evidence` |
+
+All eight tools are read-only. The evidence export uses `POST` to render a stored case as an evidence record. The MCP server registers no mutation tools.
+
+## Configure
+
+Set API environment variables before starting Uvicorn or in the Compose service environment. The [API settings](api/config/__init__.py) define the defaults.
+
+| Variable | Default | Effect |
 | --- | --- | --- |
-| **Beaconing / C2** | Periodic callbacks by interval regularity, jitter, and data-size consistency | T1071, T1571 |
-| **DNS tunneling** | High-entropy subdomains and oversized TXT/NULL records used as a covert channel | T1071.004, T1048 |
-| **DGA domains** | Algorithmically generated domains via n-gram and lexical analysis | T1568.002 |
-| **Fast-flux** | Domains rotating through many IPs to hide infrastructure | T1568 |
-| **Lateral movement** | Internal-to-internal connection patterns that suggest pivoting | T1021 |
-| **Long connections** | Unusually persistent flows by duration, protocol, and direction | T1071, T1572 |
-| **Suricata alerts** | Severity-weighted IDS alerts folded into the same per-host score | varies |
+| `VERVET_ENV` | `development` | Set to `production` to require an API key at startup. |
+| `VERVET_API_KEY` | Unset | Require `X-API-Key` on API requests. |
+| `VERVET_DEMO_MODE` | `false` (`true` in Compose) | Load bundled demo data at startup. |
+| `VERVET_LOG_ROOT` | Unset | Confine directory ingestion to a configured tree. |
+| `VERVET_API_PREFIX` | `/api/v1` | Prefix for the analysis, ingest, and other resource routes. Keep the default for MCP. |
+| `VERVET_CASES_DIR` | `data/cases` | Directory for saved cases. |
+| `VERVET_SETTINGS_FILE` | `vervet_settings.json` | File for runtime settings. Docker uses `/app/data/vervet_settings.json`. |
+| `VERVET_SCORING_WEIGHTS_FILE` | `api/config/scoring_weights.json` | File for scoring weights. Docker uses `/app/data/scoring_weights.json`. |
+| `VERVET_RATE_LIMIT_ENABLED`, `VERVET_RATE_LIMIT_HOURLY`, `VERVET_RATE_LIMIT_DAILY` | `true`, `5`, `15` | Enable upload rate limits and set per-IP hourly and daily quotas. |
+| `PORT` | `8000` | Listening port in the Docker entrypoint. |
 
-Each detection contributes to a **unified per-host risk score (0-100)** with a full reasoning chain. Scoring is deterministic and explainable, not a black box: you can read exactly which signals raised a host's score and by how much.
+The MCP process accepts `VERVET_URL` (defaults to the local API over HTTP on port 8000), `VERVET_API_KEY` (unset by default, use the API's key if configured), and `VERVET_TIMEOUT` (`10000` milliseconds). Set these in the MCP client's environment for the server process.
 
 ## How it works
 
-```
-Zeek logs (conn/dns/http/ssl/x509/notice)   Suricata eve.json
-                 \                                  /
-                  +--> unified parsers -------------+
-                                |
-                  detection engines (beacon, DNS threat,
-                  lateral movement, long-conn, Suricata)
-                                |
-                  unified threat engine -> per-host score
-                  + MITRE ATT&CK mapping + evidence chain
-                                |
-         web UI + REST API  <---+---> case management / IOC export
-                                       (TheHive / Wazuh / MISP)
+```text
+Zeek conn/DNS logs and Suricata eve.json
+  -> Directory ingest
+  -> Zeek and Suricata parsers
+  -> In-memory log store
+  -> Unified threat engine
+  -> Host scores at /api/v1/analysis/threats
 ```
 
-Logs are parsed into a common connection/event model, run through each detection engine, and aggregated by the unified threat engine into per-host scores with MITRE mappings and evidence chains. Findings can be promoted to cases, exported as IOCs, and pushed to TheHive, correlated against Wazuh, or enriched from MISP.
+The [ingest route](api/routers/ingest.py) hands the directory to the [log store](api/services/log_store.py), which parses and indexes the records. The [analysis routes](api/routers/analysis.py) use the [unified threat engine](api/services/unified_threat_engine.py) to combine periodic callbacks, DNS detections, IDS alerts, and long connections into host scores and supporting evidence. Loading another batch or restarting the API clears the in-memory index. Cases are stored on disk. Mount persistent storage for case files that must survive container replacement.
 
-> **Note on persistence (current limitation):** the OSS edition keeps its analysis index **in memory**. It is built for log-batch hunting and triage sessions, not yet as a long-running system of record. Restarting clears loaded logs and analysis (cases, hunt notes, and trends are file-backed). A durable store is the top roadmap item, see below.
+## Safety
 
-## Integrations
+Keep the demo on loopback. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
 
-Initial endpoints exist for exporting cases to **TheHive**, correlating IOCs against **Wazuh** alerts, and enriching IOCs from **MISP**. Configure via environment variables (`THEHIVE_URL`/`THEHIVE_API_KEY`, `WAZUH_URL`/`WAZUH_API_KEY`, `MISP_URL`/`MISP_API_KEY`) and drive from `/api/v1/integrations/*`.
+## Development
 
-## Security model
+Run these checks from the repository root after activating the Python environment.
 
-- **Read-only on the wire.** Vervet ingests logs you already collect. There is no code path that talks to a network device or captures live traffic.
-- **API-key auth.** Set `VERVET_API_KEY` to require a key on every request. Without it, the server runs in open dev mode and says so loudly at startup.
-- **Ingestion sandbox.** Set `VERVET_LOG_ROOT` to restrict directory ingestion to a single tree, so the API can't be coaxed into reading arbitrary paths.
-- **Upload rate limiting.** PCAP/upload endpoints are rate-limited by default (`VERVET_RATE_LIMIT_*`) to protect public deployments.
-- **Local data, no telemetry.** Everything stays in your data directory. No external calls except the integrations you configure.
+```sh
+pip install -r requirements-test.txt
+python -m pytest -q
+npm ci
+make lint
+npm run build
+npm --prefix mcp ci
+npm --prefix mcp run typecheck
+npm --prefix mcp run build
+npm --prefix mcp test
+```
 
-## Roadmap
+The default pytest run excludes tests marked `slow` in [pyproject.toml](pyproject.toml). `make lint` runs Ruff and ESLint. The frontend build writes to `web/dist/`. See the [CI workflow](.github/workflows/ci.yml) for the dependency audit and container smoke test.
 
-- **Durable persistence** (SQLite-backed index, audit trail) so investigations survive restarts, the prerequisite for team use.
-- **Live log tailing** for near-real-time dashboards instead of batch ingest.
-- **Multi-sensor** support and alert suppression / noise controls.
-- **MCP server** so agents can query hunts directly.
-
-## License
-
-Apache-2.0. See [LICENSE](LICENSE).
-
----
-
-<p align="center"><a href="https://lidless.dev">Part of <strong>Lidless Labs</strong></a> &middot; the eye does not close</p>
-
-<p align="center"><sub><strong>Threat Intelligence & OSINT:</strong> <a href="https://github.com/lidless-labs/cyberbrief">cyberbrief</a> &middot; <a href="https://github.com/lidless-labs/intel-workbench">intel-workbench</a> &middot; <a href="https://github.com/lidless-labs/maltego-mcp">maltego-mcp</a></sub></p>
-
-<p align="center"><sub><a href="https://lidless.dev">All tools</a> &middot; <a href="https://github.com/lidless-labs">Lidless Labs on GitHub</a></sub></p>
+Licensed under the [Apache License 2.0](LICENSE).
