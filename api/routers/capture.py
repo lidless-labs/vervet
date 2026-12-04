@@ -4,6 +4,7 @@ Live Capture Router - Start/stop/manage packet capture sessions.
 import time
 from typing import Annotated, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from api.dependencies.auth import api_key_auth
@@ -38,7 +39,7 @@ class StartCaptureRequest(BaseModel):
 async def list_interfaces():
     """List available network interfaces for capture."""
     service = _get_service()
-    return {"interfaces": service.get_interfaces()}
+    return {"interfaces": await run_in_threadpool(service.get_interfaces)}
 
 
 @router.post("/start")
@@ -46,13 +47,17 @@ async def start_capture(req: StartCaptureRequest, _: Annotated[str, Depends(api_
     """Start a live packet capture session."""
     service = _get_service()
 
-    # Limit concurrent captures
+    interfaces = []
+    if req.interface != "any":
+        interfaces = await run_in_threadpool(service.get_interfaces)
+
+    # Check the limit after interface discovery so there is no await before starting.
     active = [s for s in service.list_sessions() if s.status == "running"]
     if len(active) >= 3:
         raise HTTPException(status_code=429, detail="Max 3 concurrent captures. Stop one first.")
 
     if req.interface != "any" and not any(
-        interface["name"] == req.interface for interface in service.get_interfaces()
+        interface["name"] == req.interface for interface in interfaces
     ):
         raise HTTPException(status_code=400, detail="Unknown capture interface")
 

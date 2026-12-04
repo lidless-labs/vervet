@@ -340,7 +340,7 @@ class TestBeaconAnalyzer:
         )
         for connection in connections:
             connection.proto = "udp"
-            connection.service = "dns"
+            connection.service = None
         beacons = BeaconAnalyzer().analyze_connections(connections)
         assert len(beacons) == 1
         assert beacons[0].dst_ip == "8.8.8.7"
@@ -510,7 +510,10 @@ class TestBeaconAnalyzer:
 class TestBeaconAllowlist:
     """Test cases for BeaconAllowlist class."""
 
-    @pytest.mark.parametrize("address", ["8.8.8.8", "1.1.1.1", "132.163.97.1"])
+    @pytest.mark.parametrize("address", [
+        "8.8.8.8", "1.1.1.1", "132.163.97.1", "::FFFF:0808:0808",
+        "2001:4860:4860:0:0:0:0:8888", "2606:4700:4700::1111",
+    ])
     def test_known_servers_on_any_port(self, address):
         assert BeaconAllowlist.is_allowed_dst(address, 443)
 
@@ -526,14 +529,31 @@ class TestBeaconAllowlist:
     def test_unknown_servers_are_not_exempt(self, address):
         assert not BeaconAllowlist.is_allowed_dst(address, 53)
         assert not BeaconAllowlist.is_allowed_dst(address, 123)
-        assert not BeaconAllowlist.is_allowed_dst(address, 5353, "dns")
-        assert not BeaconAllowlist.is_allowed_dst(address, 8123, "ntp")
+
+    @pytest.mark.parametrize("address, port, service", [
+        ("162.159.200.1", 123, "NTP"),
+        ("216.239.35.0", 123, "ntp"),
+        ("8.8.8.7", 5353, "dns"),
+        ("224.0.0.251", 5353, "dns"),
+        ("ff02::fb", 5353, "dns"),
+    ])
+    def test_recognized_services(self, address, port, service):
+        assert BeaconAllowlist.is_allowed_dst(address, port, service)
+
+    @pytest.mark.parametrize("address, port", [
+        ("224.0.0.251", 53), ("ff02::fb", 53), ("224.0.1.1", 123),
+    ])
+    def test_multicast_on_periodic_ports(self, address, port):
+        assert BeaconAllowlist.is_allowed_dst(address, port)
+
+    def test_invalid_address_is_not_exempt(self):
+        assert not BeaconAllowlist.is_allowed_dst("resolver.example", 53, "dns")
 
     def test_custom_allowlist(self):
         address = "8.8.8.7"
         BeaconAllowlist.add_custom_allowlist_ip(address, "dns")
         try:
-            assert BeaconAllowlist.is_allowed_dst(address, 53)
+            assert BeaconAllowlist.is_allowed_dst("::ffff:808:807", 443)
         finally:
             BeaconAllowlist.remove_custom_allowlist_ip(address)
         assert not BeaconAllowlist.is_allowed_dst(address, 53)

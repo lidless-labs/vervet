@@ -36,7 +36,7 @@ if not settings.api_key:
         "Set VERVET_ENV=production and VERVET_API_KEY for production use."
     )
     if settings.allow_insecure:
-        logger.warning("VERVET_ALLOW_INSECURE=true permits API requests from any client without a key.")
+        logger.warning("VERVET_ALLOW_INSECURE=true permits clients with an allowed Host to access API routes without a key.")
     else:
         logger.warning("API access without a key is limited to direct loopback requests.")
 

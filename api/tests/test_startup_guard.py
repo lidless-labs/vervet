@@ -10,6 +10,9 @@ import pytest
 @pytest.mark.parametrize("environment, key, insecure, expected", [
     ("production", None, False, 1),
     ("PRODUCTION", None, False, 1),
+    (" production ", None, False, 1),
+    (" PrOd ", None, False, 1),
+    ("prod", "example-key", False, 0),
     ("production", "", True, 1),
     ("production", "example-key", True, 0),
     ("development", None, False, 0),

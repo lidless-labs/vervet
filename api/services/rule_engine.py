@@ -6,6 +6,7 @@ import json
 import os
 import re
 from datetime import datetime, timezone
+from threading import Lock
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -14,7 +15,6 @@ from pydantic import BaseModel, Field
 from api.services.log_store import log_store
 
 MAX_REGEX_LENGTH = 200
-MAX_REGEX_FIELD_LENGTH = 4096
 
 SEVERITIES = {"low", "medium", "high", "critical"}
 OPERATORS = {"eq", "neq", "contains", "regex", "gt", "lt", "in", "not_in", "cidr_match"}
@@ -75,6 +75,7 @@ class RuleUpdate(BaseModel):
 class RuleEngine:
     def __init__(self, rules_file: str = RULES_FILE):
         self.rules_file = rules_file
+        self._lock = Lock()
         self._ensure_file()
 
     def _ensure_file(self):
@@ -97,10 +98,11 @@ class RuleEngine:
             json.dump([r.model_dump() for r in rules], f, indent=2)
 
     def list_rules(self) -> list[RuleDefinition]:
-        return self._load()
+        with self._lock:
+            return self._load()
 
     def get_rule(self, rule_id: str) -> RuleDefinition | None:
-        for rule in self._load():
+        for rule in self.list_rules():
             if rule.id == rule_id:
                 return rule
         return None
@@ -122,38 +124,41 @@ class RuleEngine:
             hit_count=0,
             source=payload.source,
         )
-        rules = self._load()
-        rules.append(rule)
-        self._save(rules)
+        with self._lock:
+            rules = self._load()
+            rules.append(rule)
+            self._save(rules)
         return rule
 
     def update_rule(self, rule_id: str, payload: RuleUpdate) -> RuleDefinition | None:
-        rules = self._load()
-        for idx, rule in enumerate(rules):
-            if rule.id != rule_id:
-                continue
+        with self._lock:
+            rules = self._load()
+            for idx, rule in enumerate(rules):
+                if rule.id != rule_id:
+                    continue
 
-            updates = payload.model_dump(exclude_unset=True)
-            next_logic = updates.get("logic", rule.logic)
-            next_conditions = updates.get("conditions", rule.conditions)
-            self._validate_payload(next_logic, next_conditions)
+                updates = payload.model_dump(exclude_unset=True)
+                next_logic = updates.get("logic", rule.logic)
+                next_conditions = payload.conditions if "conditions" in updates else rule.conditions
+                self._validate_payload(next_logic, next_conditions)
 
-            merged = rule.model_dump()
-            merged.update(updates)
-            merged["updated_at"] = self._now()
-            updated = RuleDefinition(**merged)
-            rules[idx] = updated
-            self._save(rules)
-            return updated
-        return None
+                merged = rule.model_dump()
+                merged.update(updates)
+                merged["updated_at"] = self._now()
+                updated = RuleDefinition(**merged)
+                rules[idx] = updated
+                self._save(rules)
+                return updated
+            return None
 
     def delete_rule(self, rule_id: str) -> bool:
-        rules = self._load()
-        next_rules = [r for r in rules if r.id != rule_id]
-        if len(next_rules) == len(rules):
-            return False
-        self._save(next_rules)
-        return True
+        with self._lock:
+            rules = self._load()
+            next_rules = [r for r in rules if r.id != rule_id]
+            if len(next_rules) == len(rules):
+                return False
+            self._save(next_rules)
+            return True
 
     def test_rule(self, rule: RuleDefinition) -> dict[str, Any]:
         matches = self._evaluate_rule(rule)
@@ -165,22 +170,13 @@ class RuleEngine:
         }
 
     def evaluate_enabled(self) -> dict[str, Any]:
-        rules = self._load()
         summary: list[dict[str, Any]] = []
-        updated_rules: list[RuleDefinition] = []
 
-        for rule in rules:
+        for rule in self.list_rules():
             if not rule.enabled:
-                updated_rules.append(rule)
                 continue
 
             matches = self._evaluate_rule(rule)
-            updated = RuleDefinition(**{
-                **rule.model_dump(),
-                "hit_count": rule.hit_count + len(matches),
-                "updated_at": self._now(),
-            })
-            updated_rules.append(updated)
             summary.append({
                 "rule_id": rule.id,
                 "rule_name": rule.name,
@@ -189,21 +185,35 @@ class RuleEngine:
                 "sample_matches": matches[:10],
             })
 
-        self._save(updated_rules)
+        # Apply counters to the latest rules so evaluation cannot overwrite edits.
+        if summary:
+            match_counts = {result["rule_id"]: result["matches"] for result in summary}
+            with self._lock:
+                rules = self._load()
+                now = self._now()
+                for rule in rules:
+                    if rule.id in match_counts:
+                        rule.hit_count += match_counts[rule.id]
+                        rule.updated_at = now
+                self._save(rules)
         return {
             "evaluated_rules": len(summary),
             "total_matches": sum(r["matches"] for r in summary),
             "results": summary,
         }
 
-    def _validate_payload(self, logic: str, conditions: list[RuleCondition]):
+    def _validate_payload(self, logic: str | None, conditions: list[RuleCondition] | None):
         if logic not in {"AND", "OR"}:
             raise ValueError("logic must be AND or OR")
+        if conditions is None:
+            raise ValueError("conditions must be a list")
         for cond in conditions:
             if cond.operator not in OPERATORS:
                 raise ValueError(f"unsupported operator: {cond.operator}")
             if cond.field not in RULE_FIELDS:
                 raise ValueError(f"unsupported field: {cond.field}")
+            if cond.operator == "regex":
+                self._compile_regex(str(cond.value))
 
     def _iter_events(self) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = []
@@ -265,25 +275,33 @@ class RuleEngine:
             if condition.operator == "regex":
                 pattern = str(condition.value)
                 if pattern not in compiled_patterns:
-                    compiled_patterns[pattern] = self._compile_regex(pattern)
+                    try:
+                        compiled_patterns[pattern] = self._compile_regex(pattern)
+                    except ValueError:
+                        # Older rules may have been saved without validation.
+                        compiled_patterns[pattern] = None
                 compiled = compiled_patterns[pattern]
             conditions.append((condition, compiled))
 
         for event in self._iter_events():
-            outcomes = [self._match_condition(event, condition, regex) for condition, regex in conditions]
+            outcomes = [
+                (condition.operator != "regex" or regex is not None)
+                and self._match_condition(event, condition, regex)
+                for condition, regex in conditions
+            ]
             passed = all(outcomes) if rule.logic == "AND" else any(outcomes)
             if passed:
                 matches.append(event)
         return matches
 
     @staticmethod
-    def _compile_regex(pattern: str) -> re.Pattern[str] | None:
+    def _compile_regex(pattern: str) -> re.Pattern[str]:
         if len(pattern) > MAX_REGEX_LENGTH:
-            return None
+            raise ValueError(f"Regex pattern exceeds {MAX_REGEX_LENGTH} character limit")
         try:
             return re.compile(pattern, flags=re.IGNORECASE)
-        except (re.error, OverflowError):
-            return None
+        except (re.error, OverflowError) as exc:
+            raise ValueError(f"Invalid regex pattern: {exc}") from exc
 
     def _match_condition(
         self, event: dict[str, Any], cond: RuleCondition, regex: re.Pattern[str] | None = None,
@@ -299,8 +317,13 @@ class RuleEngine:
         if op == "contains":
             return str(right).lower() in str(left or "").lower()
         if op == "regex":
-            # These bounds do not detect catastrophic backtracking.
-            return regex is not None and regex.search(str(left or "")[:MAX_REGEX_FIELD_LENGTH]) is not None
+            if regex is None:
+                try:
+                    regex = self._compile_regex(str(right))
+                except ValueError:
+                    return False
+            # Catastrophic backtracking remains possible without a timeout-capable engine.
+            return regex.search(str(left or "")) is not None
         if op == "gt":
             try:
                 return float(left) > float(right)

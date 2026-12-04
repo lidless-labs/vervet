@@ -129,3 +129,26 @@ def test_capture_service_clamps_inputs(packets, seconds, expected_packets, expec
         stderr=subprocess.DEVNULL,
     )
     timer.assert_called_once_with(expected_seconds, service._timeout_stop, args=[session.session_id])
+
+
+@pytest.mark.parametrize("interfaces, expected", [
+    (["lo", "enp1s0"], [
+        {"name": "lo", "state": "unknown", "mtu": 0},
+        {"name": "enp1s0", "state": "unknown", "mtu": 0},
+    ]),
+    (OSError("sysfs unavailable"), []),
+])
+def test_capture_interface_fallback(interfaces, expected):
+    service = LiveCaptureService()
+    with (
+        patch("api.services.live_capture.subprocess.run", side_effect=FileNotFoundError) as run,
+        patch("api.services.live_capture.os.listdir") as listdir,
+    ):
+        if isinstance(interfaces, OSError):
+            listdir.side_effect = interfaces
+        else:
+            listdir.return_value = interfaces
+        assert service.get_interfaces() == expected
+
+    listdir.assert_called_once_with("/sys/class/net")
+    run.assert_called_once()

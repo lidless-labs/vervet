@@ -7,13 +7,17 @@ All notable changes to Vervet are documented here. This project adheres to
 
 ### Security
 
-- Behaviour change for unkeyed API requests. The default accepts direct loopback
-  requests without forwarding headers. The backend and Vite dev servers bind
-  to loopback. The loopback-published Compose demo uses `VERVET_ALLOW_INSECURE`.
-- Bound live-capture requests and validate interface names.
-- Require `VERVET_LOG_ROOT` for directory ingestion in production.
-- Score periodic DNS and NTP traffic to public destinations outside the allowlists.
-- Bound regex pattern and field lengths and compile patterns once per rule evaluation.
+- Require an allowed Host for unkeyed API requests. Default to loopback peers
+  without forwarding headers. Vite adds forwarding headers when bound outside
+  loopback. The loopback-published Compose demo allows Docker bridge peers.
+- Bound live-capture requests and validate interface names against discovered
+  interfaces. Run interface discovery off the event loop.
+- Require an API key at startup and `VERVET_LOG_ROOT` for directory ingestion in
+  production, including when the environment is set to `prod`.
+- Exempt known DNS and NTP servers, including IPv6 resolvers, and services
+  identified by Zeek. Score port-only matches to unknown public unicast addresses.
+- Validate regex patterns on rule creation, updates, and Sigma import. Run rule
+  evaluation in a worker thread and match against complete field values.
 
 ### Changed
 - Refresh the Python dependency pins for Python 3.12, including FastAPI,

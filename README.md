@@ -16,7 +16,7 @@ cd vervet
 docker compose up -d --build
 ```
 
-Open port 8000 on the local loopback address. The container serves the workbench at `/`, FastAPI documentation at `/docs`, and a health check at `/health`. Compose enables demo data and publishes the port on loopback. It sets `VERVET_ALLOW_INSECURE=true` because Docker forwards requests over the container network. Set `VERVET_API_KEY` and remove the override before changing the port mapping. Stop the service with `docker compose down`.
+Open port 8000 on the local loopback address. The container serves the workbench at `/`, FastAPI documentation at `/docs`, and a health check at `/health`. Compose enables demo data and publishes the port on loopback. It sets `VERVET_ALLOW_INSECURE=true` because Docker forwards requests over the container network. Set `VERVET_API_KEY` and remove the override before changing the port mapping. Stop the service with `docker compose down`. A bare `docker run -p ...` needs `VERVET_API_KEY` because requests through the published port arrive from the Docker bridge and receive HTTP 403 on API routes in the default unkeyed mode.
 
 For your own logs, set `VERVET_DEMO_MODE` to `false` in [docker-compose.yml](docker-compose.yml), mount a directory such as `./logs` at `/logs` read-only, and set `VERVET_LOG_ROOT` to `/logs`. Start the service and call `POST /api/v1/ingest/directory` with the JSON body `{"path":"/logs"}`. The batch loader reads Zeek connection and DNS logs in newline-delimited JSON and Suricata `eve.json` flows, DNS events, and alerts. Loading a directory replaces the current batch.
 
@@ -56,9 +56,10 @@ Set API environment variables before starting Uvicorn or in the Compose service 
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `VERVET_ENV` | `development` | Set to `production` to require an API key at startup. |
+| `VERVET_ENV` | `development` | Set to `production` or `prod` to require an API key at startup. |
 | `VERVET_API_KEY` | Unset | Require `X-API-Key` on API requests. |
-| `VERVET_ALLOW_INSECURE` | `false` (`true` in Compose) | Allow API requests from any client when no API key is set. |
+| `VERVET_ALLOW_INSECURE` | `false` (`true` in Compose) | Allow any peer and forwarding headers in unkeyed mode. Host checks still apply. |
+| `VERVET_ALLOWED_HOSTS` | Empty | Comma-separated hostnames allowed in unkeyed mode in addition to loopback hosts. |
 | `VERVET_DEMO_MODE` | `false` (`true` in Compose) | Load bundled demo data at startup. |
 | `VERVET_LOG_ROOT` | Unset | Confine directory ingestion to a configured tree. Required for directory ingestion in production. |
 | `VERVET_API_PREFIX` | `/api/v1` | Prefix for the analysis, ingest, and other resource routes. Keep the default for MCP. |
@@ -85,7 +86,7 @@ The [ingest route](api/routers/ingest.py) hands the directory to the [log store]
 
 ## Safety
 
-**Behaviour change.** Without an API key, the API accepts only direct loopback requests by default. Unkeyed requests carrying `X-Forwarded-For`, `Forwarded`, or `X-Real-IP` receive HTTP 403. Set an API key for deployments behind a reverse proxy. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
+**Behaviour change.** Without an API key, API routes accept only a loopback socket peer, an allowed Host, and requests without forwarding headers by default. Host defaults are `localhost`, `127.0.0.1`, and `[::1]`. The gate trusts the socket peer. A same-host forwarder that adds no forwarding header, such as `ssh -L`, `socat`, `kubectl port-forward`, or a bare nginx `proxy_pass`, bypasses the peer check. Set `VERVET_API_KEY` for proxied or tunnelled deployments. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
 
 ## Development
 

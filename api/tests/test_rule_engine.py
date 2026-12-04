@@ -47,12 +47,10 @@ def test_condition_matching(tmp_path):
 
 @pytest.mark.parametrize("pattern, value, count", [
     pytest.param("a" * 200, "A" * 200, 1, id="pattern-at-limit"),
-    pytest.param("a" * 201, "A" * 201, 0, id="pattern-over-limit"),
-    pytest.param("[", "example", 0, id="invalid-pattern"),
-    pytest.param("needle", "x" * 4090 + "NEEDLE", 1, id="match-at-value-limit"),
-    pytest.param("needle", "x" * 4091 + "NEEDLE", 0, id="match-past-value-limit"),
+    pytest.param("needle", "x" * 4090 + "NEEDLE", 1, id="match-at-former-value-limit"),
+    pytest.param("needle", "x" * 4091 + "NEEDLE", 1, id="match-past-former-value-limit"),
 ])
-def test_saved_rule_regex_bounds(monkeypatch, tmp_path, pattern, value, count):
+def test_saved_rule_regex_matches_full_field(monkeypatch, tmp_path, pattern, value, count):
     engine = RuleEngine(str(tmp_path / "rules.json"))
     engine.create_rule(RuleCreate(
         name="Regex rule",
@@ -76,3 +74,50 @@ def test_regex_compiled_once_per_evaluation(monkeypatch, tmp_path):
     with patch.object(rule_module.re, "compile", wraps=rule_module.re.compile) as compile_pattern:
         assert engine.test_rule(rule)["match_count"] == len(events)
     compile_pattern.assert_called_once_with("needle", flags=rule_module.re.IGNORECASE)
+
+
+@pytest.mark.parametrize("pattern, message", [
+    ("a" * 201, "character limit"),
+    ("[", "Invalid regex pattern"),
+])
+def test_regex_validation_on_create_and_update(tmp_path, pattern, message):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    conditions = [RuleCondition(field="user_agent", operator="regex", value=pattern)]
+    rule = engine.create_rule(RuleCreate(name="Valid rule"))
+    with pytest.raises(ValueError, match=message):
+        engine.create_rule(RuleCreate(name="Invalid rule", conditions=conditions))
+    with pytest.raises(ValueError, match=message):
+        engine.update_rule(rule.id, RuleUpdate(conditions=conditions))
+    assert engine.list_rules() == [rule]
+
+
+def test_regex_condition_without_precompiled_pattern(tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    cond = RuleCondition(field="user_agent", operator="regex", value="needle")
+    assert engine._match_condition({"user_agent": "NEEDLE"}, cond)
+
+
+def test_evaluation_preserves_rules_added_after_snapshot(monkeypatch, tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(name="Existing rule"))
+
+    def evaluate(_rule):
+        engine.create_rule(RuleCreate(name="Concurrent rule"))
+        return [{"user_agent": "example"}]
+
+    monkeypatch.setattr(engine, "_evaluate_rule", evaluate)
+    assert engine.evaluate_enabled()["total_matches"] == 1
+    original, added = engine.list_rules()
+    assert original.id == rule.id
+    assert original.hit_count == 1
+    assert added.name == "Concurrent rule"
+
+
+def test_legacy_invalid_regex_stays_loadable(monkeypatch, tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(name="Legacy rule"))
+    rule.conditions = [RuleCondition(field="user_agent", operator="regex", value="[")]
+    engine._save([rule])
+
+    monkeypatch.setattr(engine, "_iter_events", lambda: [{"user_agent": "example"}])
+    assert engine.test_rule(engine.list_rules()[0])["match_count"] == 0

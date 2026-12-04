@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Vite binds to `127.0.0.1:5174` by default. Its proxy forwards `/api` requests to `127.0.0.1:8000` and rewrites `/api` to `/api/v1`.
+Vite binds to `127.0.0.1:5174` by default. Its proxy forwards `/api` requests to `127.0.0.1:8000` and rewrites `/api` to `/api/v1`. It sets the backend Host to `127.0.0.1:8000` and adds forwarding headers when the Vite bind is outside loopback. Set `VERVET_API_KEY` when serving Vite to the LAN.
 
 | Variable | Description | Default |
 | --- | --- | --- |
@@ -31,12 +31,15 @@ python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 | Variable | Description | Default |
 | --- | --- | --- |
 | `VERVET_API_KEY` | API key required in the `X-API-Key` request header when configured. | Unset |
-| `VERVET_ALLOW_INSECURE` | Allow API requests from any client when no API key is set. | `false` (`true` in Compose) |
-| `VERVET_ENV` | Runtime environment. Production startup requires `VERVET_API_KEY` and exits if it is missing. | `development` |
+| `VERVET_ALLOW_INSECURE` | Allow any peer and forwarding headers in unkeyed mode. Host checks still apply. | `false` (`true` in Compose) |
+| `VERVET_ALLOWED_HOSTS` | Comma-separated hostnames or IP literals allowed in unkeyed mode in addition to loopback hosts. Omit ports. | Empty |
+| `VERVET_ENV` | Runtime environment. Both `production` and `prod` require `VERVET_API_KEY` at startup. | `development` |
 | `VERVET_DEMO_MODE` | Enable loading demo data at startup when set to `true`, `1`, or `yes`. | Disabled |
 | `VERVET_LOG_ROOT` | Restrict directory ingestion to this log root when configured. Production rejects directory ingest requests with HTTP 403 until a root is set. | Unset |
 
-**Behaviour change.** With no key configured, the API accepts only direct loopback requests by default. Requests from other peers, or requests carrying `X-Forwarded-For`, `Forwarded`, or `X-Real-IP`, receive HTTP 403.
+**Behaviour change.** By default, unkeyed API routes require a loopback socket peer, an allowed Host, and the absence of forwarding headers. Allowed Host defaults are `localhost`, `127.0.0.1`, and `[::1]`. A mismatch returns HTTP 403 on API routes. `/docs`, `/openapi.json`, `/health`, and static assets are outside this gate.
+
+Unkeyed mode trusts the socket peer. A same-host forwarder that adds no forwarding header, such as `ssh -L`, `socat`, `kubectl port-forward`, or a bare nginx `proxy_pass`, bypasses the peer check. Set `VERVET_API_KEY` for proxied or tunnelled deployments.
 
 Set `VERVET_ENV=production` and a secure `VERVET_API_KEY` for production. API clients supply the key in the `X-API-Key` header. In the workbench, enter it under **Settings → API Authentication**.
 

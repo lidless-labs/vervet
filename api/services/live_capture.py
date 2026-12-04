@@ -68,16 +68,11 @@ class LiveCaptureService:
         except Exception as e:
             logger.warning(f"Failed to list interfaces: {e}")
 
-        # Fallback
         try:
-            result = subprocess.run(
-                ["ls", "/sys/class/net"],
-                capture_output=True, text=True, timeout=5,
-            )
-            return [{"name": n.strip(), "state": "unknown", "mtu": 0}
-                    for n in result.stdout.split() if n.strip()]
-        except Exception:
-            return [{"name": "eth0", "state": "unknown", "mtu": 0}]
+            names = os.listdir("/sys/class/net")
+        except OSError:
+            return []
+        return [{"name": name, "state": "unknown", "mtu": 0} for name in names]
 
     def start_capture(
         self,
