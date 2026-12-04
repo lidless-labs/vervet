@@ -1,6 +1,6 @@
 """Tests for custom detection rule engine."""
 from time import perf_counter
-from unittest.mock import Mock, call, patch
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -80,7 +80,7 @@ def test_regex_compiled_once_per_evaluation(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("evaluate_enabled", [False, True], ids=["test-rule", "evaluate-enabled"])
-def test_regex_timeout_skips_event_and_counts_once_per_rule(
+def test_regex_timeout_preserves_decidable_or_matches(
     monkeypatch, tmp_path, caplog, evaluate_enabled,
 ):
     engine = RuleEngine(str(tmp_path / "rules.json"))
@@ -92,34 +92,114 @@ def test_regex_timeout_skips_event_and_counts_once_per_rule(
             RuleCondition(field="service", operator="eq", value="http"),
         ],
     ))
-    matching_event = {"user_agent": "NEEDLE"}
-    events = [
-        {"user_agent": "first", "service": "http"},
-        matching_event,
-        {"user_agent": "second", "service": "http"},
-    ]
-    monkeypatch.setattr(engine, "_iter_events", lambda: events)
+    first = {"user_agent": "first", "service": "http"}
+    second = {"user_agent": "second"}
+    third = {"user_agent": "third", "service": "http"}
+    monkeypatch.setattr(engine, "_iter_events", lambda: [first, second, third])
     pattern = Mock()
-    pattern.search.side_effect = [TimeoutError(), object(), TimeoutError()]
+    pattern.search.side_effect = TimeoutError
     monkeypatch.setattr(engine, "_compile_regex", lambda _: pattern)
 
     if evaluate_enabled:
         summary = engine.evaluate_enabled()
-        assert summary["total_matches"] == 1
+        assert summary["total_matches"] == 2
         result = summary["results"][0]
-        assert result["matches"] == 1
+        assert result["matches"] == 2
     else:
         result = engine.test_rule(rule)
-        assert result["match_count"] == 1
+        assert result["match_count"] == 2
 
-    assert result["timed_out_events"] == 2
-    assert result["sample_matches"] == [matching_event]
-    assert pattern.search.call_args_list == [
-        call(event["user_agent"], timeout=0.25) for event in events
-    ]
+    assert result["timed_out_events"] == 1
+    assert result["aborted"] is True
+    assert result["abort_reason"] == "regex_timeout"
+    assert result["sample_matches"] == [first, third]
+    pattern.search.assert_called_once_with("second", timeout=0.25)
     assert len(caplog.records) == 1
     assert caplog.records[0].levelname == "WARNING"
     assert rule.id in caplog.records[0].getMessage()
+    assert "regex_timeout" in caplog.records[0].getMessage()
+
+
+def test_regex_timeout_can_be_resolved_by_another_regex(monkeypatch, tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(
+        name="Regex rule",
+        logic="OR",
+        conditions=[
+            RuleCondition(field="user_agent", operator="regex", value="slow"),
+            RuleCondition(field="user_agent", operator="regex", value="needle"),
+        ],
+    ))
+    slow = Mock()
+    slow.search.side_effect = TimeoutError
+    patterns = {"slow": slow, "needle": engine._compile_regex("needle")}
+    monkeypatch.setattr(engine, "_compile_regex", patterns.__getitem__)
+    event = {"user_agent": "needle"}
+    monkeypatch.setattr(engine, "_iter_events", lambda: [event, event])
+
+    result = engine.test_rule(rule)
+
+    assert result["match_count"] == 2
+    assert result["timed_out_events"] == 0
+    slow.search.assert_called_once()
+
+
+def test_false_and_condition_skips_regex(monkeypatch, tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(
+        name="Regex rule",
+        conditions=[
+            RuleCondition(field="user_agent", operator="regex", value="needle"),
+            RuleCondition(field="service", operator="eq", value="http"),
+        ],
+    ))
+    monkeypatch.setattr(engine, "_iter_events", lambda: [{"service": "dns"}])
+    pattern = Mock()
+    pattern.search.side_effect = TimeoutError
+    monkeypatch.setattr(engine, "_compile_regex", lambda _: pattern)
+
+    result = engine.test_rule(rule)
+
+    assert result["match_count"] == result["timed_out_events"] == 0
+    assert result["aborted"] is False
+    assert result["abort_reason"] is None
+    pattern.search.assert_not_called()
+
+
+def test_real_regex_timeout_opens_circuit(monkeypatch, tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(
+        name="Regex rule",
+        conditions=[RuleCondition(field="user_agent", operator="regex", value="(a|aa)+b")],
+    ))
+    monkeypatch.setattr(engine, "_iter_events", lambda: [{"user_agent": "a" * 30 + "!"}] * 3)
+
+    start = perf_counter()
+    result = engine.test_rule(rule)
+    assert perf_counter() - start < 1
+    assert result["match_count"] == 0
+    assert result["timed_out_events"] == 1
+    assert result["aborted"] is True
+    assert result["abort_reason"] == "regex_timeout"
+
+
+def test_rule_evaluation_stops_at_time_budget(monkeypatch, tmp_path, caplog):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(name="Match every event"))
+    events = [{"service": "http"}, {"service": "dns"}]
+    monkeypatch.setattr(engine, "_iter_events", lambda: events)
+    times = iter([0.0, 0.0, 0.002])
+    monkeypatch.setattr(rule_module, "RULE_EVALUATION_BUDGET_SECONDS", 0.001)
+    with patch.object(rule_module, "time", monotonic=lambda: next(times)):
+        result = engine.test_rule(rule)
+
+    assert result["sample_matches"] == events[:1]
+    assert result["timed_out_events"] == 0
+    assert result["aborted"] is True
+    assert result["abort_reason"] == "time_budget"
+    assert len(caplog.records) == 1
+    assert rule.id in caplog.text
+    assert "time_budget" in caplog.text
 
 
 def test_nested_repeat_non_match_finishes_quickly(monkeypatch, tmp_path):
@@ -142,6 +222,12 @@ def test_nested_repeat_non_match_finishes_quickly(monkeypatch, tmp_path):
 @pytest.mark.parametrize("pattern, message", [
     ("a" * 201, "character limit"),
     ("[", "Invalid regex pattern"),
+    ("a{1001}", "Regex repeat count exceeds 1000"),
+    ("a{1001,}", "Regex repeat count exceeds 1000"),
+    ("a{,1001}", "Regex repeat count exceeds 1000"),
+    ("(?x)a{ 2, 1001 }", "Regex repeat count exceeds 1000"),
+    ("(?x)a{1 # comment\n 001}", "Regex repeat count exceeds 1000"),
+    ("(?x)(? - x :#a{1001})", "Regex repeat count exceeds 1000"),
     ("(?V1)needle", "Invalid regex pattern"),
 ])
 def test_regex_validation_on_create_and_update(tmp_path, pattern, message):
@@ -153,6 +239,31 @@ def test_regex_validation_on_create_and_update(tmp_path, pattern, message):
     with pytest.raises(ValueError, match=message):
         engine.update_rule(rule.id, RuleUpdate(conditions=conditions))
     assert engine.list_rules() == [rule]
+
+
+@pytest.mark.parametrize("pattern", [
+    "a{1000}", "a{2,1000}", "a{1000,}", "a{,1000}",
+    r"\{5000\}", "[{5000}]", "[]a{5000}]", "[[:alpha:]{5000}]",
+    "(?R)", "(?x)a{ 2, 1000 }", "(?# literal {5000})a",
+    "(?x)# literal [{5000}]\na{2}",
+])
+def test_regex_repeat_limit_allows_supported_patterns(pattern):
+    assert isinstance(RuleEngine._compile_regex(pattern), rule_module.regex.Pattern)
+
+
+def test_large_regex_repeat_rejected_before_compile(monkeypatch):
+    compile_pattern = Mock(side_effect=AssertionError("large repeat reached the engine"))
+    monkeypatch.setattr(rule_module.regex, "compile", compile_pattern)
+    start = perf_counter()
+    with pytest.raises(ValueError, match="Regex repeat count exceeds 1000"):
+        RuleEngine._compile_regex("(a{100000000})")
+    assert perf_counter() - start < 1
+
+
+def test_regex_compile_handles_memory_error(monkeypatch):
+    monkeypatch.setattr(rule_module.regex, "compile", Mock(side_effect=MemoryError))
+    with pytest.raises(ValueError, match="Invalid regex pattern"):
+        RuleEngine._compile_regex("needle")
 
 
 def test_regex_condition_without_precompiled_pattern(tmp_path):
@@ -167,7 +278,7 @@ def test_evaluation_preserves_rules_added_after_snapshot(monkeypatch, tmp_path):
 
     def evaluate(_rule):
         engine.create_rule(RuleCreate(name="Concurrent rule"))
-        return [{"user_agent": "example"}], 0
+        return [{"user_agent": "example"}], 0, None
 
     monkeypatch.setattr(engine, "_evaluate_rule", evaluate)
     assert engine.evaluate_enabled()["total_matches"] == 1
