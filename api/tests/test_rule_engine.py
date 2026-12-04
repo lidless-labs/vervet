@@ -121,3 +121,15 @@ def test_legacy_invalid_regex_stays_loadable(monkeypatch, tmp_path):
 
     monkeypatch.setattr(engine, "_iter_events", lambda: [{"user_agent": "example"}])
     assert engine.test_rule(engine.list_rules()[0])["match_count"] == 0
+
+
+def test_metadata_update_ignores_stored_invalid_regex(tmp_path):
+    engine = RuleEngine(str(tmp_path / "rules.json"))
+    rule = engine.create_rule(RuleCreate(name="Legacy rule"))
+    stored = engine.list_rules()
+    stored[0].conditions = [RuleCondition(field="user_agent", operator="regex", value="a" * 300)]
+    engine._save(stored)
+    updated = engine.update_rule(rule.id, RuleUpdate(enabled=False))
+    assert updated is not None and updated.enabled is False
+    with pytest.raises(ValueError, match="character limit"):
+        engine.update_rule(rule.id, RuleUpdate(conditions=updated.conditions))

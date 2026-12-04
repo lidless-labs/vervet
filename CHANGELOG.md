@@ -18,6 +18,9 @@ All notable changes to Vervet are documented here. This project adheres to
   identified by Zeek. Score port-only matches to unknown public unicast addresses.
 - Validate regex patterns on rule creation, updates, and Sigma import. Run rule
   evaluation in a worker thread and match against complete field values.
+  Metadata-only updates still work for stored rules whose patterns fail the new
+  checks. Sigma batch import now returns 200 with the valid files imported and
+  lists each rejected file under `skipped`.
 
 ### Changed
 - Refresh the Python dependency pins for Python 3.12, including FastAPI,

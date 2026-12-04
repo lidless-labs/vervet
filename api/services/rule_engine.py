@@ -139,8 +139,10 @@ class RuleEngine:
 
                 updates = payload.model_dump(exclude_unset=True)
                 next_logic = updates.get("logic", rule.logic)
-                next_conditions = payload.conditions if "conditions" in updates else rule.conditions
-                self._validate_payload(next_logic, next_conditions)
+                conditions_changed = "conditions" in updates
+                next_conditions = payload.conditions if conditions_changed else rule.conditions
+                # Stored patterns that predate validation must not block metadata edits.
+                self._validate_payload(next_logic, next_conditions, check_regex=conditions_changed)
 
                 merged = rule.model_dump()
                 merged.update(updates)
@@ -202,7 +204,9 @@ class RuleEngine:
             "results": summary,
         }
 
-    def _validate_payload(self, logic: str | None, conditions: list[RuleCondition] | None):
+    def _validate_payload(
+        self, logic: str | None, conditions: list[RuleCondition] | None, *, check_regex: bool = True,
+    ):
         if logic not in {"AND", "OR"}:
             raise ValueError("logic must be AND or OR")
         if conditions is None:
@@ -212,13 +216,13 @@ class RuleEngine:
                 raise ValueError(f"unsupported operator: {cond.operator}")
             if cond.field not in RULE_FIELDS:
                 raise ValueError(f"unsupported field: {cond.field}")
-            if cond.operator == "regex":
+            if check_regex and cond.operator == "regex":
                 self._compile_regex(str(cond.value))
 
     def _iter_events(self) -> list[dict[str, Any]]:
         events: list[dict[str, Any]] = []
 
-        for conn in log_store.get_connections():
+        for conn in list(log_store.get_connections()):
             row = conn.model_dump()
             events.append({
                 "kind": "connection",
@@ -236,7 +240,7 @@ class RuleEngine:
                 "timestamp": row.get("timestamp"),
             })
 
-        for dns in log_store.get_dns_queries():
+        for dns in list(log_store.get_dns_queries()):
             row = dns.model_dump()
             events.append({
                 "kind": "dns",
@@ -250,7 +254,7 @@ class RuleEngine:
                 "timestamp": row.get("timestamp"),
             })
 
-        for alert in log_store.get_alerts():
+        for alert in list(log_store.get_alerts()):
             row = alert.model_dump()
             events.append({
                 "kind": "alert",
