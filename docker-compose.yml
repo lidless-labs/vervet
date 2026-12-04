@@ -8,6 +8,9 @@ services:
     # Set VERVET_DEMO_MODE=false and mount your own logs to run on real data.
     environment:
       VERVET_DEMO_MODE: "true"
+      # Safe only because the port is published on loopback. Set VERVET_API_KEY
+      # and remove VERVET_ALLOW_INSECURE before changing the port mapping.
+      VERVET_ALLOW_INSECURE: "true"
       # VERVET_API_KEY: "change-me"        # require an API key on every request
       # VERVET_LOG_ROOT: "/logs"           # restrict ingestion to this directory
     # Bound to loopback by default. Change to "8000:8000" to expose on the LAN

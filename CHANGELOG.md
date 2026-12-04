@@ -5,6 +5,23 @@ All notable changes to Vervet are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Security
+
+- Require an allowed Host for unkeyed API requests. Default to loopback peers
+  without forwarding headers. Vite adds forwarding headers when bound outside
+  loopback. The loopback-published Compose demo allows Docker bridge peers.
+- Bound live-capture requests and validate interface names against discovered
+  interfaces. Run interface discovery off the event loop.
+- Require an API key at startup and `VERVET_LOG_ROOT` for directory ingestion in
+  production, including when the environment is set to `prod`.
+- Exempt known DNS and NTP servers, including IPv6 resolvers, and services
+  identified by Zeek. Score port-only matches to unknown public unicast addresses.
+- Validate regex patterns on rule creation, updates, and Sigma import. Run rule
+  evaluation in a worker thread and match against complete field values.
+  Metadata-only updates still work for stored rules whose patterns fail the new
+  checks. Sigma batch import now returns 200 with the valid files imported and
+  lists each rejected file under `skipped`.
+
 ### Changed
 - Refresh the Python dependency pins for Python 3.12, including FastAPI,
   multipart parsing, Pydantic, Uvicorn, NumPy 2, pandas 3, dateutil 3,

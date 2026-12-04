@@ -7,19 +7,25 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("environment, key, expected", [
-    ("production", None, 1),
-    ("PRODUCTION", None, 1),
-    ("production", "", 1),
-    ("production", "example-key", 0),
-    ("development", None, 0),
+@pytest.mark.parametrize("environment, key, insecure, expected", [
+    ("production", None, False, 1),
+    ("PRODUCTION", None, False, 1),
+    (" production ", None, False, 1),
+    (" PrOd ", None, False, 1),
+    ("prod", "example-key", False, 0),
+    ("production", "", True, 1),
+    ("production", "example-key", True, 0),
+    ("development", None, False, 0),
+    ("development", None, True, 0),
 ])
-def test_startup_authentication_guard(monkeypatch, environment, key, expected):
+def test_startup_authentication_guard(monkeypatch, environment, key, insecure, expected):
     monkeypatch.setenv("vervet_api_key", "example-parent-key")
     env = {name: value for name, value in os.environ.items()
            if not name.upper().startswith(("VERVET_", "BROHUNTER_"))}
     env["VERVET_ENV"] = environment
     env["VERVET_DEMO_MODE"] = "false"
+    if insecure:
+        env["VERVET_ALLOW_INSECURE"] = "true"
     if key is not None:
         env["VERVET_API_KEY"] = key
     result = subprocess.run(
@@ -32,3 +38,5 @@ def test_startup_authentication_guard(monkeypatch, environment, key, expected):
         assert "Refusing to start without authentication" in result.stderr
     elif key is None:
         assert "authentication is disabled" in result.stderr
+        assert ("VERVET_ALLOW_INSECURE=true" in result.stderr) is insecure
+        assert ("limited to direct loopback" in result.stderr) is not insecure

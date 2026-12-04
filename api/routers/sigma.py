@@ -25,7 +25,10 @@ async def import_sigma(file: UploadFile = File(...), _: Annotated[str, Depends(a
     raw = await file.read()
     content = raw.decode("utf-8", errors="ignore")
     rule_payload = convert_sigma_yaml(content, source=f"sigma:{file.filename}")
-    parsed = rule_engine.create_rule(rule_payload)
+    try:
+        parsed = rule_engine.create_rule(rule_payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=f"{file.filename}: {exc}") from exc
     return {"imported": True, "rule": parsed.model_dump()}
 
 
@@ -39,8 +42,19 @@ async def import_sigma_batch(files: list[UploadFile] = File(...), _: Annotated[s
         sigma_files.append((item.filename, body.decode("utf-8", errors="ignore")))
 
     converted = convert_sigma_batch(sigma_files)
-    imported = [rule_engine.create_rule(rule).model_dump() for rule in converted]
-    return {"imported_count": len(imported), "rules": imported}
+    imported = []
+    skipped = []
+    for (filename, _content), payload in zip(sigma_files, converted, strict=True):
+        try:
+            rule = rule_engine.create_rule(payload)
+        except ValueError as exc:
+            skipped.append({"filename": filename, "reason": str(exc)})
+        else:
+            imported.append(rule.model_dump())
+    result = {"imported_count": len(imported), "rules": imported}
+    if skipped:
+        result["skipped"] = skipped
+    return result
 
 
 @router.get("/templates")

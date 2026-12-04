@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     app_version: str = "0.2.0"
     api_prefix: str = "/api/v1"
     api_key: str | None = None
+    allow_insecure: bool = False
+    allowed_hosts: str = ""
     log_root: str | None = None
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
     demo_mode: bool = False
@@ -56,6 +58,10 @@ class Settings(BaseSettings):
         case_sensitive = False
 
 
+def is_production() -> bool:
+    return os.environ.get("VERVET_ENV", "development").strip().lower() in {"production", "prod"}
+
+
 settings = Settings()
 
-__all__ = ["BeaconAllowlist", "Settings", "settings"]
+__all__ = ["BeaconAllowlist", "Settings", "is_production", "settings"]

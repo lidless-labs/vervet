@@ -24,6 +24,8 @@ help:
 	@echo ""
 
 # Development
+HOST ?= 127.0.0.1
+
 dev:
 	@echo "Starting Vervet in development mode..."
 	@echo "Backend will run on http://localhost:8000"
@@ -36,7 +38,7 @@ dev:
 
 dev-backend:
 	@echo "Starting backend API server..."
-	uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+	uvicorn api.main:app --reload --host "$(HOST)" --port 8000
 
 dev-frontend:
 	@echo "Starting frontend dev server..."

@@ -15,7 +15,7 @@ import tempfile
 
 from api.services.log_store import log_store
 from api.dependencies.auth import api_key_auth
-from api.config import settings
+from api.config import is_production, settings
 from api.parsers.pcap_converter import convert_tshark_json
 
 logger = logging.getLogger(__name__)
@@ -68,6 +68,12 @@ def _validate_path(path: str) -> Path:
     Raises:
         HTTPException: If path is outside allowed root or is a symlink
     """
+    if is_production() and not settings.log_root:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Set VERVET_LOG_ROOT before using directory ingestion in production.",
+        )
+
     # Resolve to absolute path, following symlinks
     resolved = Path(path).resolve()
 
@@ -154,6 +160,9 @@ async def ingest_directory(
             message=f"Successfully loaded {stats['file_count']} files with {stats['record_count']} records",
             stats=stats,
         )
+
+    except HTTPException:
+        raise
 
     except FileNotFoundError as e:
         logger.error(f"Directory not found: {e}")

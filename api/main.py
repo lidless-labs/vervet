@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, Depends, FastAPI
 from api.dependencies.auth import api_key_auth
 from fastapi.middleware.cors import CORSMiddleware
-from api.config import settings
+from api.config import is_production, settings
 from api.routers import analysis, logs, ingest, data, hunt, dns_threat, export, sessions, scoring, intel, reports, analytics, capture, workflow, search, packets, baseline, anomalies, cases, bundles, rules, sigma, hosts, hunt_hypotheses, annotations, trends
 from api.routers import tls, webhooks, http_analysis, lateral, integrations, live_ops
 from api.routers import settings as settings_router
@@ -22,8 +22,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Production safety check: refuse to start without an API key in production
 # ---------------------------------------------------------------------------
-_env = os.environ.get("VERVET_ENV", "development").lower()
-if _env == "production" and not settings.api_key:
+if is_production() and not settings.api_key:
     logger.critical(
         "FATAL: VERVET_ENV is 'production' but VERVET_API_KEY is not set. "
         "Refusing to start without authentication. "
@@ -33,9 +32,13 @@ if _env == "production" and not settings.api_key:
 
 if not settings.api_key:
     logger.warning(
-        "VERVET_API_KEY is not set — authentication is disabled (dev mode). "
+        "VERVET_API_KEY is not set. API key authentication is disabled. "
         "Set VERVET_ENV=production and VERVET_API_KEY for production use."
     )
+    if settings.allow_insecure:
+        logger.warning("VERVET_ALLOW_INSECURE=true permits clients with an allowed Host to access API routes without a key.")
+    else:
+        logger.warning("API access without a key is limited to direct loopback requests.")
 
 
 @asynccontextmanager
@@ -175,4 +178,4 @@ if os.path.isdir(_frontend_dir):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(app, host="127.0.0.1", port=8000, reload=True)

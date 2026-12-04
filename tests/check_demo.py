@@ -18,8 +18,7 @@ def check(image):
                 result = docker("exec", container, "python", "-c", """
 import http.client
 import json
-import socket
-connection = http.client.HTTPConnection(socket.gethostname(), 8000, timeout=2)
+connection = http.client.HTTPConnection('127.0.0.1', 8000, timeout=2)
 for path in ['/health', '/api/v1/analysis/threats']:
     connection.request('GET', path)
     response = connection.getresponse()
