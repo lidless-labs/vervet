@@ -4,11 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies.auth import api_key_auth
-from api.services.rule_engine import RuleCreate, RuleUpdate, rule_engine
+from api.services.rule_engine import MAX_REGEX_LENGTH, RuleCreate, RuleUpdate, rule_engine
 
 router = APIRouter()
-
-MAX_REGEX_LENGTH = 200
 
 
 def _validate_regex_conditions(payload):
@@ -22,12 +20,12 @@ def _validate_regex_conditions(payload):
         return
     for cond in conditions:
         if getattr(cond, 'operator', None) == 'regex':
-            value = getattr(cond, 'value', '')
-            if isinstance(value, str) and len(value) > MAX_REGEX_LENGTH:
+            pattern = str(getattr(cond, 'value', ''))
+            if len(pattern) > MAX_REGEX_LENGTH:
                 raise HTTPException(status_code=400, detail=f"Regex pattern exceeds {MAX_REGEX_LENGTH} character limit")
             try:
-                re.compile(str(value))
-            except re.error as e:
+                re.compile(pattern)
+            except (re.error, OverflowError) as e:
                 raise HTTPException(status_code=400, detail=f"Invalid regex pattern: {e}") from e
 
 

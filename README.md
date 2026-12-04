@@ -16,7 +16,7 @@ cd vervet
 docker compose up -d --build
 ```
 
-Open port 8000 on the local loopback address. The container serves the workbench at `/`, FastAPI documentation at `/docs`, and a health check at `/health`. Compose enables demo data and binds the published port to loopback. Stop the service with `docker compose down`.
+Open port 8000 on the local loopback address. The container serves the workbench at `/`, FastAPI documentation at `/docs`, and a health check at `/health`. Compose enables demo data and publishes the port on loopback. It sets `VERVET_ALLOW_INSECURE=true` because Docker forwards requests over the container network. Set `VERVET_API_KEY` and remove the override before changing the port mapping. Stop the service with `docker compose down`.
 
 For your own logs, set `VERVET_DEMO_MODE` to `false` in [docker-compose.yml](docker-compose.yml), mount a directory such as `./logs` at `/logs` read-only, and set `VERVET_LOG_ROOT` to `/logs`. Start the service and call `POST /api/v1/ingest/directory` with the JSON body `{"path":"/logs"}`. The batch loader reads Zeek connection and DNS logs in newline-delimited JSON and Suricata `eve.json` flows, DNS events, and alerts. Loading a directory replaces the current batch.
 
@@ -31,11 +31,11 @@ pip install -r requirements.txt
 VERVET_DEMO_MODE=true uvicorn api.main:app --port 8000
 ```
 
-In a second terminal at the repository root, run the Vite dev server. It serves the workbench on port 5174 and proxies API requests to port 8000 by default.
+In a second terminal at the repository root, run the Vite dev server. It serves the workbench at `127.0.0.1:5174` and proxies API requests to `127.0.0.1:8000`. Both dev servers bind to IPv4 loopback by default. Set `HOST` for `make dev-backend` or `VERVET_DEV_HOST` for Vite to override the bind address.
 
 ```sh
 npm ci
-npm run dev -- --host localhost
+npm run dev
 ```
 
 ### MCP server
@@ -58,8 +58,9 @@ Set API environment variables before starting Uvicorn or in the Compose service 
 | --- | --- | --- |
 | `VERVET_ENV` | `development` | Set to `production` to require an API key at startup. |
 | `VERVET_API_KEY` | Unset | Require `X-API-Key` on API requests. |
+| `VERVET_ALLOW_INSECURE` | `false` (`true` in Compose) | Allow API requests from any client when no API key is set. |
 | `VERVET_DEMO_MODE` | `false` (`true` in Compose) | Load bundled demo data at startup. |
-| `VERVET_LOG_ROOT` | Unset | Confine directory ingestion to a configured tree. |
+| `VERVET_LOG_ROOT` | Unset | Confine directory ingestion to a configured tree. Required for directory ingestion in production. |
 | `VERVET_API_PREFIX` | `/api/v1` | Prefix for the analysis, ingest, and other resource routes. Keep the default for MCP. |
 | `VERVET_CASES_DIR` | Not supported | Cases are stored in `data/cases` by the current case manager. |
 | `VERVET_SETTINGS_FILE` | `vervet_settings.json` | File for runtime settings. Docker uses `/app/data/vervet_settings.json`. |
@@ -84,7 +85,7 @@ The [ingest route](api/routers/ingest.py) hands the directory to the [log store]
 
 ## Safety
 
-Keep the demo on loopback. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
+**Behaviour change.** Without an API key, the API accepts only direct loopback requests by default. Unkeyed requests carrying `X-Forwarded-For`, `Forwarded`, or `X-Real-IP` receive HTTP 403. Set an API key for deployments behind a reverse proxy. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
 
 ## Development
 

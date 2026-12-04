@@ -6,8 +6,19 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from api.config import settings
+from api.config import Settings, settings
 from api.dependencies.auth import _secure_compare, api_key_auth
+
+
+@pytest.fixture
+def protected_app():
+    app = FastAPI()
+
+    @app.get("/example")
+    async def protected(key: Annotated[str, Depends(api_key_auth)]):
+        return {"authorized": True, "development": key == "dev-mode"}
+
+    return app
 
 
 @pytest.mark.parametrize("configured, supplied, expected", [
@@ -19,16 +30,14 @@ from api.dependencies.auth import _secure_compare, api_key_auth
     ("example-key", "example-key", 200),
     ("example-key", "", 401),
 ])
-def test_authentication_contract(monkeypatch, configured, supplied, expected):
+def test_authentication_contract(monkeypatch, protected_app, configured, supplied, expected):
+    monkeypatch.setattr(settings, "allow_insecure", False)
     monkeypatch.setattr(settings, "api_key", configured)
-    app = FastAPI()
-
-    @app.get("/example")
-    async def protected(key: Annotated[str, Depends(api_key_auth)]):
-        return {"authorized": True, "development": key == "dev-mode"}
-
     headers = {} if supplied is None else {"X-API-Key": supplied}
-    response = TestClient(app).get("/example", headers=headers)
+    host = "192.0.2.10" if configured else "127.0.0.1"
+    if configured:
+        headers["Forwarded"] = "for=192.0.2.11"
+    response = TestClient(protected_app, client=(host, 12345)).get("/example", headers=headers)
     assert response.status_code == expected
     if expected == 200:
         assert response.json() == {"authorized": True, "development": not bool(configured)}
@@ -37,6 +46,33 @@ def test_authentication_contract(monkeypatch, configured, supplied, expected):
         assert response.json()["detail"] == (
             "Missing API key. Provide X-API-Key header." if not supplied else "Invalid API key."
         )
+
+
+@pytest.mark.parametrize("host, headers, expected", [
+    ("127.0.0.1", {}, 200),
+    ("::1", {}, 200),
+    ("::ffff:127.0.0.1", {}, 200),
+    ("192.0.2.10", {}, 403),
+    ("testclient", {}, 403),
+    ("127.0.0.1", {"X-Forwarded-For": "192.0.2.10"}, 403),
+    ("127.0.0.1", {"Forwarded": "for=192.0.2.10"}, 403),
+    ("127.0.0.1", {"X-Real-IP": ""}, 403),
+])
+def test_no_key_default(monkeypatch, protected_app, host, headers, expected):
+    monkeypatch.delenv("VERVET_ALLOW_INSECURE", raising=False)
+    monkeypatch.setattr("api.dependencies.auth.settings", Settings(api_key=None))
+    response = TestClient(protected_app, client=(host, 12345)).get("/example", headers=headers)
+    assert response.status_code == expected
+    if expected == 403:
+        assert "VERVET_API_KEY" in response.json()["detail"]
+        assert "VERVET_ALLOW_INSECURE=true" in response.json()["detail"]
+
+
+def test_no_key_insecure_override(monkeypatch, protected_app):
+    monkeypatch.setenv("VERVET_ALLOW_INSECURE", "true")
+    monkeypatch.setattr("api.dependencies.auth.settings", Settings(api_key=None))
+    client = TestClient(protected_app, client=("192.0.2.10", 12345))
+    assert client.get("/example", headers={"X-Forwarded-For": "192.0.2.11"}).status_code == 200
 
 
 @pytest.mark.parametrize("left, right, expected", [

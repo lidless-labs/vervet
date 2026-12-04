@@ -13,6 +13,9 @@ from pydantic import BaseModel, Field
 
 from api.services.log_store import log_store
 
+MAX_REGEX_LENGTH = 200
+MAX_REGEX_FIELD_LENGTH = 4096
+
 SEVERITIES = {"low", "medium", "high", "critical"}
 OPERATORS = {"eq", "neq", "contains", "regex", "gt", "lt", "in", "not_in", "cidr_match"}
 RULE_FIELDS = {
@@ -255,15 +258,36 @@ class RuleEngine:
 
     def _evaluate_rule(self, rule: RuleDefinition) -> list[dict[str, Any]]:
         matches: list[dict[str, Any]] = []
-        events = self._iter_events()
-        for event in events:
-            outcomes = [self._match_condition(event, c) for c in rule.conditions]
+        compiled_patterns: dict[str, re.Pattern[str] | None] = {}
+        conditions: list[tuple[RuleCondition, re.Pattern[str] | None]] = []
+        for condition in rule.conditions:
+            compiled = None
+            if condition.operator == "regex":
+                pattern = str(condition.value)
+                if pattern not in compiled_patterns:
+                    compiled_patterns[pattern] = self._compile_regex(pattern)
+                compiled = compiled_patterns[pattern]
+            conditions.append((condition, compiled))
+
+        for event in self._iter_events():
+            outcomes = [self._match_condition(event, condition, regex) for condition, regex in conditions]
             passed = all(outcomes) if rule.logic == "AND" else any(outcomes)
             if passed:
                 matches.append(event)
         return matches
 
-    def _match_condition(self, event: dict[str, Any], cond: RuleCondition) -> bool:
+    @staticmethod
+    def _compile_regex(pattern: str) -> re.Pattern[str] | None:
+        if len(pattern) > MAX_REGEX_LENGTH:
+            return None
+        try:
+            return re.compile(pattern, flags=re.IGNORECASE)
+        except (re.error, OverflowError):
+            return None
+
+    def _match_condition(
+        self, event: dict[str, Any], cond: RuleCondition, regex: re.Pattern[str] | None = None,
+    ) -> bool:
         left = event.get(cond.field)
         op = cond.operator
         right = cond.value
@@ -275,10 +299,8 @@ class RuleEngine:
         if op == "contains":
             return str(right).lower() in str(left or "").lower()
         if op == "regex":
-            try:
-                return re.search(str(right), str(left or ""), flags=re.IGNORECASE) is not None
-            except re.error:
-                return False
+            # These bounds do not detect catastrophic backtracking.
+            return regex is not None and regex.search(str(left or "")[:MAX_REGEX_FIELD_LENGTH]) is not None
         if op == "gt":
             try:
                 return float(left) > float(right)

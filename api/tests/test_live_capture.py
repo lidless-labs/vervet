@@ -1,6 +1,13 @@
 """Tests for live capture service."""
+import subprocess
 from unittest.mock import patch, MagicMock
 
+import pytest
+from fastapi.testclient import TestClient
+
+from api.config import settings
+from api.main import app
+from api.routers import capture
 from api.services.live_capture import LiveCaptureService, CaptureSession
 
 
@@ -64,3 +71,61 @@ class TestCaptureService:
         assert isinstance(interfaces, list)
         assert len(interfaces) == 2
         assert interfaces[0]["name"] == "eth0"
+
+
+@pytest.mark.parametrize("payload", [
+    {"max_packets": 0},
+    {"max_packets": 1_000_001},
+    {"max_seconds": 0},
+    {"max_seconds": 3601},
+    {"filter": "x" * 513},
+    {"interface": "x" * 65},
+])
+def test_capture_request_bounds(monkeypatch, payload):
+    monkeypatch.setattr(settings, "api_key", None)
+    with patch.object(capture, "_get_service") as get_service:
+        response = TestClient(app).post("/api/v1/capture/start", json=payload)
+    assert response.status_code == 422
+    get_service.assert_not_called()
+
+
+@pytest.mark.parametrize("interface, expected", [("unknown", 400), ("eth0", 200), ("any", 200)])
+def test_capture_request_interface(monkeypatch, interface, expected):
+    monkeypatch.setattr(settings, "api_key", None)
+    service = LiveCaptureService()
+    monkeypatch.setattr(capture, "_capture_service", service)
+    with (
+        patch.object(service, "get_interfaces", return_value=[{"name": "eth0"}]),
+        patch("api.services.live_capture.subprocess.Popen") as popen,
+        patch("api.services.live_capture.threading.Timer"),
+    ):
+        popen.return_value.pid = 12345
+        response = TestClient(app).post("/api/v1/capture/start", json={"interface": interface})
+    assert response.status_code == expected
+    if expected == 400:
+        popen.assert_not_called()
+    else:
+        assert response.json()["interface"] == interface
+        popen.assert_called_once()
+
+
+@pytest.mark.parametrize("packets, seconds, expected_packets, expected_seconds", [
+    (0, -1, 1, 1),
+    (1_000_001, 3601, 1_000_000, 3600),
+])
+def test_capture_service_clamps_inputs(packets, seconds, expected_packets, expected_seconds):
+    service = LiveCaptureService()
+    with (
+        patch("api.services.live_capture.subprocess.Popen") as popen,
+        patch("api.services.live_capture.threading.Timer") as timer,
+    ):
+        session = service.start_capture(
+            interface="i" * 65, capture_filter="f" * 513,
+            max_packets=packets, max_seconds=seconds,
+        )
+    popen.assert_called_once_with(
+        ["tcpdump", "-i", "i" * 64, "-w", session.pcap_path, "-c", str(expected_packets), "--", "f" * 512],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    timer.assert_called_once_with(expected_seconds, service._timeout_stop, args=[session.session_id])

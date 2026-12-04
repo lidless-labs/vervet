@@ -5,6 +5,16 @@ All notable changes to Vervet are documented here. This project adheres to
 
 ## [Unreleased]
 
+### Security
+
+- Behaviour change for unkeyed API requests. The default accepts direct loopback
+  requests without forwarding headers. The backend and Vite dev servers bind
+  to loopback. The loopback-published Compose demo uses `VERVET_ALLOW_INSECURE`.
+- Bound live-capture requests and validate interface names.
+- Require `VERVET_LOG_ROOT` for directory ingestion in production.
+- Score periodic DNS and NTP traffic to public destinations outside the allowlists.
+- Bound regex pattern and field lengths and compile patterns once per rule evaluation.
+
 ### Changed
 - Refresh the Python dependency pins for Python 3.12, including FastAPI,
   multipart parsing, Pydantic, Uvicorn, NumPy 2, pandas 3, dateutil 3,

@@ -333,6 +333,18 @@ class TestBeaconAnalyzer:
         beacons_all = analyzer.analyze_connections(connections, include_allowlisted=True)
         assert len(beacons_all) == 1, "Should detect when allowlist disabled"
 
+    def test_public_non_resolver_beacon_on_dns_port(self):
+        connections = create_synthetic_connections(
+            src_ip="192.0.2.100", dst_ip="8.8.8.7", dst_port=53,
+            count=20, interval_seconds=4800.0,
+        )
+        for connection in connections:
+            connection.proto = "udp"
+            connection.service = "dns"
+        beacons = BeaconAnalyzer().analyze_connections(connections)
+        assert len(beacons) == 1
+        assert beacons[0].dst_ip == "8.8.8.7"
+
     def test_allowlist_filtering_ntp(self):
         """Test that NTP traffic is filtered."""
         analyzer = BeaconAnalyzer(
@@ -498,33 +510,33 @@ class TestBeaconAnalyzer:
 class TestBeaconAllowlist:
     """Test cases for BeaconAllowlist class."""
 
-    def test_dns_resolver_detection(self):
-        """Test detection of known DNS resolvers."""
-        assert BeaconAllowlist.is_allowed_dst("8.8.8.8", 53) is True
-        assert BeaconAllowlist.is_allowed_dst("1.1.1.1", 53) is True
-        # Port 53 (DNS) is allowlisted for any destination, mirroring the NTP
-        # (port 123) behavior asserted in test_ntp_port_detection. A private IP
-        # on port 53 is still DNS traffic and is filtered by design.
-        assert BeaconAllowlist.is_allowed_dst("203.0.113.1", 53) is True
-        # A private IP on a non-periodic port is NOT allowlisted.
-        assert BeaconAllowlist.is_allowed_dst("203.0.113.1", 80) is False
+    @pytest.mark.parametrize("address", ["8.8.8.8", "1.1.1.1", "132.163.97.1"])
+    def test_known_servers_on_any_port(self, address):
+        assert BeaconAllowlist.is_allowed_dst(address, 443)
 
-    def test_ntp_port_detection(self):
-        """Test detection of NTP traffic."""
-        assert BeaconAllowlist.is_allowed_dst("132.163.97.1", 123) is True
-        assert BeaconAllowlist.is_allowed_dst("203.0.113.1", 123) is True  # Any IP on NTP port
-        assert BeaconAllowlist.is_allowed_dst("203.0.113.1", 80) is False
+    @pytest.mark.parametrize("address", ["10.0.0.53", "127.0.0.1", "169.254.169.53", "fd00::53"])
+    def test_internal_dns_and_ntp(self, address):
+        assert BeaconAllowlist.is_allowed_dst(address, 53)
+        assert BeaconAllowlist.is_allowed_dst(address, 123)
+        assert BeaconAllowlist.is_allowed_dst(address, 5353, "DNS")
+        assert BeaconAllowlist.is_allowed_dst(address, 8123, "ntp")
+        assert not BeaconAllowlist.is_allowed_dst(address, 80)
+
+    @pytest.mark.parametrize("address", ["8.8.8.7", "resolver.example"])
+    def test_unknown_servers_are_not_exempt(self, address):
+        assert not BeaconAllowlist.is_allowed_dst(address, 53)
+        assert not BeaconAllowlist.is_allowed_dst(address, 123)
+        assert not BeaconAllowlist.is_allowed_dst(address, 5353, "dns")
+        assert not BeaconAllowlist.is_allowed_dst(address, 8123, "ntp")
 
     def test_custom_allowlist(self):
-        """Test adding custom allowlist entries."""
-        # Add custom DNS server
-        BeaconAllowlist.add_custom_allowlist_ip("198.19.110.10", "dns")
-        assert BeaconAllowlist.is_allowed_dst("198.19.110.10", 53) is True
-
-        # Remove it
-        BeaconAllowlist.remove_custom_allowlist_ip("198.19.110.10")
-        # Note: After removal from DNS_RESOLVERS, it may still match on port 53
-        # This is expected behavior
+        address = "8.8.8.7"
+        BeaconAllowlist.add_custom_allowlist_ip(address, "dns")
+        try:
+            assert BeaconAllowlist.is_allowed_dst(address, 53)
+        finally:
+            BeaconAllowlist.remove_custom_allowlist_ip(address)
+        assert not BeaconAllowlist.is_allowed_dst(address, 53)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,11 @@ from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
+MAX_CAPTURE_PACKETS = 1_000_000
+MAX_CAPTURE_SECONDS = 3600
+MAX_CAPTURE_FILTER_LENGTH = 512
+MAX_CAPTURE_INTERFACE_LENGTH = 64
+
 
 @dataclass
 class CaptureSession:
@@ -82,6 +87,10 @@ class LiveCaptureService:
         max_seconds: int = 300,
     ) -> CaptureSession:
         """Start a live packet capture."""
+        interface = interface[:MAX_CAPTURE_INTERFACE_LENGTH]
+        capture_filter = capture_filter[:MAX_CAPTURE_FILTER_LENGTH]
+        max_packets = max(1, min(max_packets, MAX_CAPTURE_PACKETS))
+        max_seconds = max(1, min(max_seconds, MAX_CAPTURE_SECONDS))
         session_id = f"cap_{int(time.time())}_{len(self._sessions)}"
         pcap_path = os.path.join(self._capture_dir, f"{session_id}.pcap")
 
@@ -101,20 +110,18 @@ class LiveCaptureService:
         try:
             proc = subprocess.Popen(
                 cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
             )
             session.pid = proc.pid
             self._processes[session_id] = proc
             self._sessions[session_id] = session
             logger.info(f"Started capture {session_id} on {interface} (PID {proc.pid})")
 
-            # Enforce max_seconds timeout
-            if max_seconds > 0:
-                timer = threading.Timer(max_seconds, self._timeout_stop, args=[session_id])
-                timer.daemon = True
-                timer.start()
-                self._timers[session_id] = timer
+            timer = threading.Timer(max_seconds, self._timeout_stop, args=[session_id])
+            timer.daemon = True
+            timer.start()
+            self._timers[session_id] = timer
 
         except FileNotFoundError:
             session.status = "error"

@@ -2,6 +2,7 @@
 Allowlists for filtering known-good periodic traffic.
 These prevent false positives in beacon detection.
 """
+from ipaddress import ip_address
 from typing import Set
 
 
@@ -67,23 +68,16 @@ class BeaconAllowlist:
         Returns:
             True if this destination should be filtered out (is known-good)
         """
-        # Check DNS resolvers
-        if dst_port == 53 or dst_ip in cls.DNS_RESOLVERS:
-            return True
+        known_server = dst_ip in cls.DNS_RESOLVERS or dst_ip in cls.NTP_SERVER_IPS
+        periodic_service = (service or "").lower() in cls.KNOWN_PERIODIC_SERVICES
+        if not (known_server or periodic_service or dst_port in cls.KNOWN_PERIODIC_PORTS):
+            return False
 
-        # Check NTP servers
-        if dst_port == 123 or dst_ip in cls.NTP_SERVER_IPS:
-            return True
-
-        # Check service name
-        if service and service.lower() in cls.KNOWN_PERIODIC_SERVICES:
-            return True
-
-        # Check port
-        if dst_port in cls.KNOWN_PERIODIC_PORTS:
-            return True
-
-        return False
+        try:
+            address = ip_address(dst_ip)
+        except ValueError:
+            return False
+        return known_server or not address.is_global
 
     @classmethod
     def is_allowed_pair(cls, src_ip: str, dst_ip: str, dst_port: int, service: str = None) -> bool:
