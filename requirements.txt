@@ -9,6 +9,9 @@ python-multipart==0.0.32
 pydantic==2.14.1
 pydantic-settings==2.16.1
 
+# Detection rule matching
+regex==2026.11.15
+
 # Date/time handling
 python-dateutil==3.0.0
 

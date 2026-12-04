@@ -7,6 +7,8 @@ All notable changes to Vervet are documented here. This project adheres to
 
 ### Security
 
+- Use `regex==2026.11.15` to limit each rule regex search to 250 ms.
+  Rule test and evaluation results report how many events timed out.
 - Require an allowed Host for unkeyed API requests. Default to loopback peers
   without forwarding headers. Vite adds forwarding headers when bound outside
   loopback. The loopback-published Compose demo allows Docker bridge peers.
