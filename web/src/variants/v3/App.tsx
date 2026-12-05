@@ -215,7 +215,7 @@ const V3App: React.FC<V3AppProps> = ({ basePath = '/' }) => {
           <nav className="v3-mobile-nav" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
               <span style={{ fontWeight: 700, color: '#fff' }}>Vervet</span>
-              <button onClick={closeMobileNav} style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer' }}><X size={20} /></button>
+              <button onClick={closeMobileNav} aria-label="Close navigation" style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer' }}><X size={20} /></button>
             </div>
             <div style={{ padding: '8px' }}>
               {NAV_ITEMS.map((item) => (
