@@ -9,6 +9,7 @@ from threading import RLock
 from typing import TYPE_CHECKING, Optional, Union
 from datetime import datetime
 from collections import defaultdict
+from dataclasses import dataclass
 from itertools import chain
 import logging
 
@@ -30,6 +31,48 @@ if TYPE_CHECKING:
     from api.services.unified_threat_engine import HostThreatProfile
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LogSnapshot:
+    """Store state captured under one lock.
+
+    Live ingest can append to the published lists after the snapshot is
+    taken, so use the counts (or ``*_view``) rather than ``len()`` of the lists.
+    """
+
+    connections: list[Connection]
+    dns_queries: list[DnsQuery]
+    alerts: list[Alert]
+    connection_count: int
+    dns_query_count: int
+    alert_count: int
+    file_count: int
+    total_records: int
+    min_timestamp: Optional[datetime]
+    max_timestamp: Optional[datetime]
+    unique_src_ips: int
+    unique_dst_ips: int
+
+    @property
+    def connections_view(self) -> list[Connection]:
+        return self.connections[: self.connection_count]
+
+    def stats(self) -> dict:
+        """Ingestion stats in the shape /ingest endpoints return."""
+        return {
+            "file_count": self.file_count,
+            "record_count": self.connection_count + self.dns_query_count + self.alert_count,
+            "time_range": (
+                self.min_timestamp.isoformat() if self.min_timestamp else None,
+                self.max_timestamp.isoformat() if self.max_timestamp else None,
+            ),
+            "unique_src_ips": self.unique_src_ips,
+            "unique_dst_ips": self.unique_dst_ips,
+            "connections": self.connection_count,
+            "dns_queries": self.dns_query_count,
+            "alerts": self.alert_count,
+        }
 
 
 class LogStore:
@@ -165,9 +208,9 @@ class LogStore:
         alerts: list[Alert],
         *,
         file_count: int = 1,
-    ) -> None:
-        """Replace stored records with parsed logs."""
-        self._publish_logs(list(connections), list(dns_queries), list(alerts), file_count=file_count)
+    ) -> dict:
+        """Replace stored records with parsed logs and return ingestion stats."""
+        return self._publish_logs(list(connections), list(dns_queries), list(alerts), file_count=file_count)
 
     def _publish_logs(
         self,
@@ -419,18 +462,34 @@ class LogStore:
 
     def get_unique_ips(self) -> dict[str, list[str]]:
         """
-        Get unique IP addresses.
+        Get lists of unique source and destination IPs.
 
         Returns:
             Dictionary with 'sources' and 'destinations' lists
         """
         with self._data_lock:
-            src_ip_index = self._src_ip_index
-            dst_ip_index = self._dst_ip_index
-        return {
-            "sources": list(src_ip_index),
-            "destinations": list(dst_ip_index),
-        }
+            return {
+                "sources": list(self._src_ip_index),
+                "destinations": list(self._dst_ip_index),
+            }
+
+    def snapshot(self) -> LogSnapshot:
+        """Capture lists, counts and time range under one lock."""
+        with self._data_lock:
+            return LogSnapshot(
+                connections=self.connections,
+                dns_queries=self.dns_queries,
+                alerts=self.alerts,
+                connection_count=len(self.connections),
+                dns_query_count=len(self.dns_queries),
+                alert_count=len(self.alerts),
+                file_count=self.file_count,
+                total_records=self.total_records,
+                min_timestamp=self.min_timestamp,
+                max_timestamp=self.max_timestamp,
+                unique_src_ips=len(self._src_ip_index),
+                unique_dst_ips=len(self._dst_ip_index),
+            )
 
 
 # Global instance

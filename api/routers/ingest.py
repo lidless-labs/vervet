@@ -182,23 +182,6 @@ def _validate_path(path: str) -> Path:
     return resolved
 
 
-def _current_store_stats(file_count: int = 1) -> dict:
-    """Build ingestion stats payload aligned with /ingest/directory."""
-    return {
-        "file_count": file_count,
-        "record_count": len(log_store.connections) + len(log_store.dns_queries) + len(log_store.alerts),
-        "time_range": (
-            log_store.min_timestamp.isoformat() if log_store.min_timestamp else None,
-            log_store.max_timestamp.isoformat() if log_store.max_timestamp else None,
-        ),
-        "unique_src_ips": len(log_store._src_ip_index),
-        "unique_dst_ips": len(log_store._dst_ip_index),
-        "connections": len(log_store.connections),
-        "dns_queries": len(log_store.dns_queries),
-        "alerts": len(log_store.alerts),
-    }
-
-
 @router.post(
     "/directory",
     response_model=IngestDirectoryResponse,
@@ -319,9 +302,7 @@ async def ingest_pcap(
                 detail="tshark processing timed out after 300 seconds. The PCAP may be too large.",
             )
 
-        log_store.replace_logs(connections, dns_queries, alerts)
-
-        stats = _current_store_stats(file_count=1)
+        stats = log_store.replace_logs(connections, dns_queries, alerts)
         return IngestDirectoryResponse(
             success=True,
             message=f"Successfully loaded 1 file with {stats['record_count']} records",
@@ -392,21 +373,21 @@ async def get_status(
     Returns:
         Dictionary with store statistics
     """
-    time_range = log_store.get_time_range()
+    snap = log_store.snapshot()
 
     return {
-        "loaded": log_store.total_records > 0,
-        "file_count": log_store.file_count,
-        "total_records": log_store.total_records,
-        "connections": len(log_store.connections),
-        "dns_queries": len(log_store.dns_queries),
-        "alerts": len(log_store.alerts),
+        "loaded": snap.total_records > 0,
+        "file_count": snap.file_count,
+        "total_records": snap.total_records,
+        "connections": snap.connection_count,
+        "dns_queries": snap.dns_query_count,
+        "alerts": snap.alert_count,
         "time_range": {
-            "start": time_range[0].isoformat() if time_range[0] else None,
-            "end": time_range[1].isoformat() if time_range[1] else None,
+            "start": snap.min_timestamp.isoformat() if snap.min_timestamp else None,
+            "end": snap.max_timestamp.isoformat() if snap.max_timestamp else None,
         },
         "unique_ips": {
-            "sources": len(log_store._src_ip_index),
-            "destinations": len(log_store._dst_ip_index),
+            "sources": snap.unique_src_ips,
+            "destinations": snap.unique_dst_ips,
         },
     }

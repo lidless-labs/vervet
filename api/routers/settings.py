@@ -147,13 +147,14 @@ async def set_data_mode(payload: dict, _: Annotated[str, Depends(api_key_auth)] 
     persisted.setdefault("display", {})["data_mode"] = "demo" if demo_mode else "live"
     _save_settings(persisted)
 
+    # Cached analyzer results belong to the previous mode's data.
+    http_analyzer.sessions = []
+    tls_analyzer.sessions = []
+    lateral_detector.detections = []
+
     if demo_mode:
         stats = DemoDataService().load_into_store(log_store)
         return {"status": "ok", "demo_mode": True, "stats": stats}
 
     log_store.clear()
-    # Drop cached demo results so GET endpoints do not serve them in live mode.
-    http_analyzer.sessions = []
-    tls_analyzer.sessions = []
-    lateral_detector.detections = []
     return {"status": "ok", "demo_mode": False}

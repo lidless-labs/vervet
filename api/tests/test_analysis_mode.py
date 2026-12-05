@@ -85,3 +85,34 @@ def test_demo_analysis_and_switch_to_live(analysis_api, monkeypatch, feature, co
 
     monkeypatch.setattr(settings, "demo_mode", False)
     assert analyze(client, feature, collection) == []
+
+
+def test_mode_switch_clears_cached_results_both_ways(analysis_api, monkeypatch):
+    from api.routers import settings as settings_router
+
+    client, store = analysis_api
+    detector = lateral.lateral_detector
+    http = http_analysis.http_analyzer
+    tls_cache = tls.tls_analyzer
+    monkeypatch.setattr(settings_router, "lateral_detector", detector)
+    monkeypatch.setattr(settings_router, "http_analyzer", http)
+    monkeypatch.setattr(settings_router, "tls_analyzer", tls_cache)
+    monkeypatch.setattr(settings_router, "log_store", store)
+    monkeypatch.setattr(settings_router, "_load_settings", lambda: {})
+    monkeypatch.setattr(settings_router, "_save_settings", lambda _settings: None)
+    monkeypatch.setattr(
+        settings_router.DemoDataService, "load_into_store", lambda _self, _store: {}
+    )
+
+    for demo_mode in (True, False):
+        detector.detections = ["stale"]
+        http.sessions = ["stale"]
+        tls_cache.sessions = ["stale"]
+
+        response = client.put("/api/v1/settings/mode", json={"demo_mode": demo_mode})
+
+        assert response.status_code == 200
+        assert response.json()["demo_mode"] is demo_mode
+        assert detector.detections == []
+        assert http.sessions == []
+        assert tls_cache.sessions == []
