@@ -82,7 +82,7 @@ type DnsTunneling = DnsBase & {
   domain: string; src_ip: string; tunneling_score: number; estimated_bytes_exfiltrated: number | null;
 };
 type DnsDga = DnsBase & { domain: string; src_ip: string; dga_score: number };
-type DnsFastFlux = DnsBase & { domain: string; fast_flux_score: number };
+type DnsFastFlux = DnsBase & { domain: string; src_ips?: string[]; fast_flux_score: number };
 type DnsPattern = DnsBase & { domain: string | null; src_ip: string; suspicion_score: number };
 
 interface DnsSummary {
@@ -116,7 +116,7 @@ export async function getDnsThreats() {
     })),
     ...summary.top_dga.map((result) => ({ ...result, threat_type: 'dga' as const, score: result.dga_score })),
     ...summary.top_fast_flux.map((result) => ({
-      ...result, threat_type: 'fast_flux' as const, score: result.fast_flux_score, src_ip: '',
+      ...result, threat_type: 'fast_flux' as const, score: result.fast_flux_score, src_ip: (result.src_ips ?? []).join(', '),
     })),
     ...summary.top_patterns.map((result) => ({
       ...result, threat_type: 'suspicious_pattern' as const, score: result.suspicion_score, domain: result.domain ?? '',

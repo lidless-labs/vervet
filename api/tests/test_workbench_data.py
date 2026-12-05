@@ -164,3 +164,54 @@ def test_connection_threat_filters_require_correlate(monkeypatch):
         assert response.status_code == 400, params
 
     assert client.get("/api/v1/data/connections").status_code == 200
+
+
+def test_analysis_survives_fast_flux_and_unsized_long_connections(monkeypatch):
+    """Fast-flux results carried no src_ip, and Zeek can leave a long
+    connection's received byte count empty. Neither may crash the unified engine,
+    which every workbench page depends on."""
+    from datetime import timedelta
+
+    from api.parsers.unified import DnsQuery
+    from api.services.dns_analyzer import DnsAnalyzer
+    from api.services.unified_threat_engine import UnifiedThreatEngine
+
+    store = LogStore()
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    for index in range(12):
+        store._add_dns_query(DnsQuery(
+            timestamp=start + timedelta(minutes=12 * index),
+            src_ip="192.0.2.20",
+            src_port=53000 + index,
+            dst_ip="198.51.100.53",
+            dst_port=53,
+            query="flux.example.com",
+            qtype="A",
+            answers=[f"203.0.113.{index + 1}"],
+            source="zeek",
+        ))
+    store._add_connection(Connection(
+        uid="long",
+        src_ip="192.0.2.30",
+        src_port=50000,
+        dst_ip="198.51.100.9",
+        dst_port=443,
+        proto="tcp",
+        duration=6 * 3600.0,
+        bytes_sent=5_000_000_000,
+        bytes_recv=None,
+        timestamp=start,
+        source="zeek",
+    ))
+
+    # Preconditions: both shapes must actually be produced.
+    assert DnsAnalyzer().detect_fast_flux(store.dns_queries)
+    profiles = UnifiedThreatEngine(store).analyze_all()
+    assert profiles["192.0.2.20"].dns_threats
+    assert profiles["192.0.2.30"].long_connections
+
+    monkeypatch.setattr(settings, "api_key", None)
+    monkeypatch.setattr(data, "log_store", store)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+    response = client.get("/api/v1/data/connections", params={"correlate": "true"})
+    assert response.status_code == 200

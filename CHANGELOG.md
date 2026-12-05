@@ -72,6 +72,8 @@ All notable changes to Vervet are documented here. This project adheres to
   of the loaded logs in place of built-in sample data.
 - MITRE ATT&CK coverage now includes techniques from DNS threats, not only
   from beacons.
+- Threat analysis no longer fails with HTTP 500 when the logs contain a
+  fast-flux domain or a long connection with no received byte count.
 - Sessions, host deep-dive, and session-based reports no longer return HTTP 500
   on loaded data. Session reconstruction now reads datetime timestamps, the
   DnsQuery `qtype` field, and top-level alert signature, severity, and category.

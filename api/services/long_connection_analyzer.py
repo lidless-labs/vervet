@@ -539,8 +539,8 @@ class LongConnectionAnalyzer:
             evidence = [
                 f"Long connection: {conn.src_ip}:{conn.src_port} → {conn.dst_ip}:{conn.dst_port}",
                 f"Duration: {conn.duration:.0f} seconds",
-                f"Bytes sent: {conn.bytes_sent:,}",
-                f"Bytes received: {conn.bytes_recv:,}",
+                f"Bytes sent: {conn.bytes_sent or 0:,}",
+                f"Bytes received: {conn.bytes_recv or 0:,}",
             ]
             if conn.service:
                 evidence.append(f"Service: {conn.service}")

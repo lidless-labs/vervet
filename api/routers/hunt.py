@@ -48,7 +48,7 @@ async def get_beacons(
     min_time_span_hours: float = Query(1.0, description="Minimum time span (hours)", ge=0.1),
     include_allowlisted: bool = Query(False, description="Include allowlisted destinations"),
     limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
-    offset: int = Query(0, description="Results offset for pagination", ge=0),
+    offset: int = Query(0, description="Results offset for pagination", ge=0, le=100000),
     search: str = Query("", description="Match a source IP, destination IP or port", max_length=256),
 ) -> dict:
     """
