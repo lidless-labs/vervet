@@ -41,7 +41,7 @@ const LateralMovement: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {stats && (
+      {stats && detections.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Detections', value: stats.total_detections },

@@ -1,5 +1,6 @@
 """HTTP anomaly detection router."""
 from fastapi import APIRouter
+from api.config import settings
 from api.services.http_analyzer import http_analyzer
 
 router = APIRouter(prefix="/api/v1/http", tags=["http"])
@@ -17,5 +18,8 @@ async def http_stats():
 
 @router.post("/analyze")
 async def analyze():
-    http_analyzer.generate_demo_data(80)
+    if not settings.demo_mode:
+        http_analyzer.sessions = []
+    elif not http_analyzer.sessions:
+        http_analyzer.generate_demo_data()
     return {"status": "ok", "count": len(http_analyzer.sessions)}

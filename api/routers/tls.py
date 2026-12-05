@@ -1,5 +1,6 @@
 """TLS/JA3 fingerprinting router."""
 from fastapi import APIRouter
+from api.config import settings
 from api.services.tls_analyzer import tls_analyzer, KNOWN_BAD_JA3
 
 router = APIRouter(prefix="/api/v1/tls", tags=["tls"])
@@ -22,5 +23,8 @@ async def tls_stats():
 
 @router.post("/analyze")
 async def analyze():
-    tls_analyzer.generate_demo_data(50)
+    if not settings.demo_mode:
+        tls_analyzer.sessions = []
+    elif not tls_analyzer.sessions:
+        tls_analyzer.generate_demo_data()
     return {"status": "ok", "count": len(tls_analyzer.sessions)}

@@ -54,7 +54,7 @@ const TlsIntelligence: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Stats cards */}
-      {stats && (
+      {stats && sessions.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'TLS Sessions', value: stats.total_sessions, icon: ShieldCheck },
@@ -74,18 +74,24 @@ const TlsIntelligence: React.FC = () => {
       )}
 
       {/* Filter tabs */}
-      <div className="flex gap-2">
-        {SCORE_FILTERS.map(f => (
-          <button key={f} onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-800'}`}>
-            {f} {f !== 'all' && stats ? `(${stats[f] || 0})` : ''}
-          </button>
-        ))}
-      </div>
+      {sessions.length > 0 && (
+        <div className="flex gap-2">
+          {SCORE_FILTERS.map(f => (
+            <button key={f} onClick={() => setFilter(f)}
+              className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-800'}`}>
+              {f} {f !== 'all' && stats ? `(${stats[f] || 0})` : ''}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Sessions table */}
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        {loading ? <div className="p-8 text-center text-slate-500">Analyzing TLS sessions...</div> : (
+        {loading ? <div className="p-8 text-center text-slate-500">Analyzing TLS sessions...</div> : filtered.length === 0 ? (
+          <div className="p-8 text-center text-slate-500">
+            {sessions.length === 0 ? 'TLS analysis is currently available only in demo mode.' : 'No TLS sessions match this filter.'}
+          </div>
+        ) : (
           <table className="w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-slate-500 text-xs">
               <th className="text-left p-3">Server</th><th className="text-left p-3">JA3</th>
