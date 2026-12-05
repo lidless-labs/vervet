@@ -93,9 +93,9 @@ export function DataTable<T>({
   const SortIcon = ({ colKey }: { colKey: string }) => {
     if (sort?.key !== colKey) return <ChevronsUpDown size={14} className="opacity-30" aria-hidden="true" />;
     return sort.direction === 'asc' ? (
-      <ChevronUp size={14} className="text-accent-cyan" aria-hidden="true" />
+      <ChevronUp size={14} className="text-blue-700" aria-hidden="true" />
     ) : (
-      <ChevronDown size={14} className="text-accent-cyan" aria-hidden="true" />
+      <ChevronDown size={14} className="text-blue-700" aria-hidden="true" />
     );
   };
 
@@ -112,19 +112,19 @@ export function DataTable<T>({
             setSearch(e.target.value);
             setCurrentPage(1);
           }}
-          className="bg-background border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-accent-cyan w-full max-w-xs"
+          className="bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-sm text-slate-800 placeholder-slate-500 focus:outline-none focus:border-blue-500 w-full max-w-xs"
         />
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-700/50">
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-surface/80">
+            <tr className="bg-slate-50">
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-3 py-2 font-medium text-gray-400 cursor-pointer select-none hover:text-gray-200 transition-colors ${
+                  className={`px-3 py-2 font-medium text-slate-600 cursor-pointer select-none hover:text-slate-800 transition-colors ${
                     col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                   }`}
                   style={{ width: col.width }}
@@ -142,7 +142,7 @@ export function DataTable<T>({
           <tbody>
             {paged.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-3 py-8 text-center text-gray-500">
+                <td colSpan={columns.length} className="px-3 py-8 text-center text-slate-500">
                   {emptyMessage}
                 </td>
               </tr>
@@ -150,15 +150,15 @@ export function DataTable<T>({
               paged.map((row) => (
                 <tr
                   key={keyExtractor(row)}
-                  className={`border-t border-gray-800 ${
-                    onRowClick ? 'cursor-pointer hover:bg-surface/60' : ''
+                  className={`border-t border-slate-200 ${
+                    onRowClick ? 'cursor-pointer hover:bg-slate-50' : ''
                   } transition-colors`}
                   onClick={() => onRowClick?.(row)}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-3 py-2 text-gray-300 ${
+                      className={`px-3 py-2 text-slate-700 ${
                         col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
                       }`}
                     >
@@ -174,7 +174,7 @@ export function DataTable<T>({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-gray-400" role="navigation" aria-label="Table pagination">
+        <div className="flex items-center justify-between text-xs text-slate-600" role="navigation" aria-label="Table pagination">
           <span>
             {totalItems} items · Page {page} of {totalPages}
           </span>
@@ -182,7 +182,7 @@ export function DataTable<T>({
             <button
               disabled={page <= 1}
               onClick={() => setCurrentPage((p) => p - 1)}
-              className="p-1 rounded hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="Previous page"
             >
               <ChevronLeft size={16} aria-hidden="true" />
@@ -190,7 +190,7 @@ export function DataTable<T>({
             <button
               disabled={page >= totalPages}
               onClick={() => setCurrentPage((p) => p + 1)}
-              className="p-1 rounded hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed"
+              className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed"
               aria-label="Next page"
             >
               <ChevronRight size={16} aria-hidden="true" />

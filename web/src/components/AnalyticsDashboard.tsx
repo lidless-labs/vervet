@@ -13,7 +13,12 @@ interface ProtocolSummary { protocol: string; connections: number; total_bytes: 
 interface TrafficPoint { timestamp: number; time: string; connections: number; bytes: number; alerts: number; }
 interface HeatmapPoint { src_ip: string; dst_ip: string; threat_score: number; connections: number; alerts: number; }
 interface GeoSummary { connections?: number; dns_queries?: number; alerts?: number; unique_source_ips?: number; unique_domains?: number; }
-const chartTheme = { grid: '#2a2a38', text: '#888', cyan: '#22d3ee', blue: '#3b82f6', red: '#ef4444', purple: '#a855f7', green: '#22c55e' };
+const tooltipText = { color: '#1e293b' };
+const tooltipStyle = { ...tooltipText, borderColor: '#e2e8f0', borderRadius: 8 };
+
+const barCursor = { fill: '#f1f5f9' };
+
+const chartTheme = { grid: '#e2e8f0', text: '#64748b', cyan: '#0891b2', blue: '#3b82f6', red: '#dc2626', purple: '#a855f7', green: '#15803d' };
 
 const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }) => {
   const [topTalkers, setTopTalkers] = useState<TopTalker[]>([]);
@@ -81,49 +86,49 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
           ['Src IPs', summary.unique_source_ips || 0],
           ['Domains', summary.unique_domains || 0],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-gray-900/40 border border-gray-700/50 rounded-lg p-3">
-            <div className="text-xl font-semibold text-gray-100">{Number(value).toLocaleString()}</div>
-            <div className="text-xs text-gray-500">{label}</div>
+          <div key={String(label)} className="bg-white border border-slate-200 rounded-lg shadow-sm p-3">
+            <div className="text-xl font-semibold text-slate-800">{Number(value).toLocaleString()}</div>
+            <div className="text-xs text-slate-500">{label}</div>
           </div>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
-          <h3 className="text-sm text-gray-300 mb-3">Protocol Breakdown</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
+          <h3 className="text-sm text-slate-700 mb-3">Protocol Breakdown</h3>
           <ResponsiveContainer width="100%" height="90%">
             <BarChart layout="vertical" data={protocols.slice(0, 8)}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis type="number" stroke={chartTheme.text} />
               <YAxis type="category" dataKey="protocol" stroke={chartTheme.text} />
-              <Tooltip />
+              <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={barCursor} />
               <Bar dataKey="connections" fill={chartTheme.blue} radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
-          <h3 className="text-sm text-gray-300 mb-3">Top Talkers (click to filter)</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
+          <h3 className="text-sm text-slate-700 mb-3">Top Talkers (click to filter)</h3>
           <ResponsiveContainer width="100%" height="90%">
             <BarChart data={topTalkers} onClick={(state) => state?.activePayload?.[0] && setIpFilter(state.activePayload[0].payload.ip)}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis dataKey="ip" stroke={chartTheme.text} tick={{ fontSize: 10 }} />
               <YAxis stroke={chartTheme.text} />
-              <Tooltip />
+              <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={barCursor} />
               <Bar dataKey="total_bytes" fill={chartTheme.cyan} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-80">
-        <h3 className="text-sm text-gray-300 mb-3">Traffic Timeline</h3>
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-80">
+        <h3 className="text-sm text-slate-700 mb-3">Traffic Timeline</h3>
         <ResponsiveContainer width="100%" height="90%">
           <AreaChart data={timeline}>
             <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
             <XAxis dataKey="time" stroke={chartTheme.text} tick={{ fontSize: 10 }} />
             <YAxis stroke={chartTheme.text} />
-            <Tooltip />
+            <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={{ stroke: '#94a3b8' }} />
             <Area type="monotone" dataKey="connections" stroke={chartTheme.green} fill={chartTheme.green} fillOpacity={0.2} />
             <Brush dataKey="time" height={20} stroke={chartTheme.cyan} />
           </AreaChart>
@@ -131,21 +136,21 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
-          <h3 className="text-sm text-gray-300 mb-3">Threat Score Distribution</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
+          <h3 className="text-sm text-slate-700 mb-3">Threat Score Distribution</h3>
           <ResponsiveContainer width="100%" height="90%">
             <BarChart data={scoreDist}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis dataKey="range" stroke={chartTheme.text} />
               <YAxis stroke={chartTheme.text} />
-              <Tooltip />
+              <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={barCursor} />
               <Bar dataKey="count" fill={chartTheme.red} radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
-          <h3 className="text-sm text-gray-300 mb-3">MITRE Coverage Radar</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
+          <h3 className="text-sm text-slate-700 mb-3">MITRE Coverage Radar</h3>
           <ResponsiveContainer width="100%" height="90%">
             <RadarChart data={mitreCoverage}>
               <PolarGrid stroke={chartTheme.grid} />
@@ -157,14 +162,14 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         </div>
       </div>
 
-      <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4">
-        <h3 className="text-sm text-gray-300 mb-3">Threat Heatmap {ipFilter && <span className="text-cyan-400">(filtered: {ipFilter})</span>}</h3>
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4">
+        <h3 className="text-sm text-slate-700 mb-3">Threat Heatmap {ipFilter && <span className="text-blue-700">(filtered: {ipFilter})</span>}</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-gray-500 text-xs border-b border-gray-700"><th className="text-left py-2">Source</th><th className="text-left py-2">Destination</th><th className="text-right py-2">Score</th></tr></thead>
+            <thead><tr className="text-slate-500 text-xs border-b border-slate-200"><th className="text-left py-2">Source</th><th className="text-left py-2">Destination</th><th className="text-right py-2">Score</th></tr></thead>
             <tbody>
               {filteredHeatmap.slice(0, 20).map((h, i) => (
-                <tr key={i} className="border-b border-gray-800/50">
+                <tr key={i} className="border-b border-slate-200">
                   <td className="font-mono text-xs py-2">{h.src_ip}</td>
                   <td className="font-mono text-xs py-2">{h.dst_ip}</td>
                   <td className="text-right py-2">

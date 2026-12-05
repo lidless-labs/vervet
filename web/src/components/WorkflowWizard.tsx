@@ -148,7 +148,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
         <div className="space-y-6">
           <div
             className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors cursor-pointer
-              ${dragOver ? 'border-cyan-400 bg-cyan-500/5' : 'border-gray-700 hover:border-gray-500'}`}
+              ${dragOver ? 'border-blue-500 bg-blue-50' : 'bg-white border-slate-200 hover:border-slate-300'}`}
             onDrop={handleDrop}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
@@ -161,16 +161,16 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
               onChange={handleFileChange}
               className="hidden"
             />
-            <Upload size={48} className="mx-auto text-gray-500 mb-4" />
-            <p className="text-gray-300 text-lg font-medium">
+            <Upload size={48} className="mx-auto text-slate-500 mb-4" />
+            <p className="text-slate-700 text-lg font-medium">
               {file ? file.name : 'Drop a PCAP file here or click to browse'}
             </p>
             {file && (
-              <p className="text-gray-500 text-sm mt-2">
+              <p className="text-slate-500 text-sm mt-2">
                 {(file.size / 1024 / 1024).toFixed(1)} MB
               </p>
             )}
-            <p className="text-gray-600 text-xs mt-3">
+            <p className="text-slate-500 text-xs mt-3">
               Accepts .pcap, .pcapng, .cap (max 100 MB)
             </p>
           </div>
@@ -178,7 +178,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
           {file && (
             <button
               onClick={startAnalysis}
-              className="flex items-center gap-2 px-6 py-3 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg font-medium transition-colors mx-auto"
+              className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors mx-auto"
             >
               <FileUp size={18} />
               Analyze PCAP
@@ -191,23 +191,23 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
       {/* Processing Step */}
       {wizardStep === 'processing' && job && (
         <div className="text-center space-y-6 py-8">
-          <Loader2 size={48} className="animate-spin text-cyan-500 mx-auto" />
+          <Loader2 size={48} className="animate-spin text-blue-700 mx-auto" />
           <div>
-            <p className="text-lg font-medium text-gray-200">
+            <p className="text-lg font-medium text-slate-800">
               {stepLabels[job.step] || job.step}
             </p>
-            <p className="text-gray-500 text-sm mt-1">{job.filename}</p>
+            <p className="text-slate-500 text-sm mt-1">{job.filename}</p>
           </div>
 
           {/* Progress bar */}
           <div className="max-w-md mx-auto">
-            <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
               <div
-                className="h-full bg-cyan-500 rounded-full transition-all duration-500"
+                className="h-full bg-blue-500 rounded-full transition-all duration-500"
                 style={{ width: `${job.progress}%` }}
               />
             </div>
-            <p className="text-gray-500 text-xs mt-2">{job.progress}%</p>
+            <p className="text-slate-500 text-xs mt-2">{job.progress}%</p>
           </div>
         </div>
       )}
@@ -215,27 +215,27 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
       {/* Complete Step */}
       {wizardStep === 'complete' && job && (
         <div className="text-center space-y-6 py-8">
-          <CheckCircle size={48} className="text-green-500 mx-auto" />
+          <CheckCircle size={48} className="text-green-700 mx-auto" />
           <div>
-            <p className="text-lg font-medium text-green-400">Analysis Complete</p>
-            <p className="text-gray-500 text-sm mt-1">{job.filename}</p>
+            <p className="text-lg font-medium text-green-700">Analysis Complete</p>
+            <p className="text-slate-500 text-sm mt-1">{job.filename}</p>
           </div>
 
           {job.results && (
             <div className="flex justify-center gap-4 text-sm">
-              <div className="px-4 py-2 bg-gray-800/50 rounded-lg">
-                <span className="text-gray-500">Logs: </span>
-                <span className="text-gray-200 font-medium">{job.results.logs_ingested || 0}</span>
+              <div className="px-4 py-2 bg-slate-100 rounded-lg">
+                <span className="text-slate-500">Logs: </span>
+                <span className="text-slate-800 font-medium">{job.results.logs_ingested || 0}</span>
               </div>
-              <div className="px-4 py-2 bg-gray-800/50 rounded-lg">
-                <span className="text-gray-500">Zeek: </span>
-                <span className={job.results.zeek_processed ? 'text-green-400' : 'text-gray-500'}>
+              <div className="px-4 py-2 bg-slate-100 rounded-lg">
+                <span className="text-slate-500">Zeek: </span>
+                <span className={job.results.zeek_processed ? 'text-green-700' : 'text-slate-500'}>
                   {job.results.zeek_processed ? 'Yes' : 'No'}
                 </span>
               </div>
-              <div className="px-4 py-2 bg-gray-800/50 rounded-lg">
-                <span className="text-gray-500">Suricata: </span>
-                <span className={job.results.suricata_processed ? 'text-green-400' : 'text-gray-500'}>
+              <div className="px-4 py-2 bg-slate-100 rounded-lg">
+                <span className="text-slate-500">Suricata: </span>
+                <span className={job.results.suricata_processed ? 'text-green-700' : 'text-slate-500'}>
                   {job.results.suricata_processed ? 'Yes' : 'No'}
                 </span>
               </div>
@@ -244,7 +244,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
 
           <button
             onClick={reset}
-            className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition-colors"
+            className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors"
           >
             Analyze Another
           </button>
@@ -254,14 +254,14 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
       {/* Error Step */}
       {wizardStep === 'error' && (
         <div className="text-center space-y-6 py-8">
-          <AlertCircle size={48} className="text-red-500 mx-auto" />
+          <AlertCircle size={48} className="text-red-700 mx-auto" />
           <div>
-            <p className="text-lg font-medium text-red-400">Analysis Failed</p>
-            <p className="text-gray-500 text-sm mt-2">{error}</p>
+            <p className="text-lg font-medium text-red-700">Analysis Failed</p>
+            <p className="text-slate-500 text-sm mt-2">{error}</p>
           </div>
           <button
             onClick={reset}
-            className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition-colors"
+            className="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition-colors"
           >
             Try Again
           </button>

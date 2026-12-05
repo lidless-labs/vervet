@@ -126,12 +126,12 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
   return (
     <div className={`space-y-5 ${className}`}>
       {/* Start Capture Panel */}
-      <div className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-5">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
         <div className="flex items-center gap-2 mb-4">
-          <Radio size={18} className="text-cyan-400" />
-          <h3 className="text-lg font-semibold text-gray-100">Live Capture</h3>
+          <Radio size={18} className="text-blue-700" />
+          <h3 className="text-lg font-semibold text-slate-800">Live Capture</h3>
           {activeCount > 0 && (
-            <span className="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full animate-pulse">
+            <span className="text-xs bg-green-500/20 text-green-700 px-2 py-0.5 rounded-full animate-pulse">
               {activeCount} active
             </span>
           )}
@@ -139,11 +139,11 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
 
         <div className="grid grid-cols-4 gap-3 mb-3">
           <div>
-            <label className="text-xs text-gray-400 block mb-1">Interface</label>
+            <label className="text-xs text-slate-600 block mb-1">Interface</label>
             <select
               value={selectedIface}
               onChange={e => setSelectedIface(e.target.value)}
-              className="w-full bg-gray-800 text-gray-200 text-sm border border-gray-700 rounded-lg px-3 py-2"
+              className="w-full bg-white text-slate-800 text-sm border border-slate-200 rounded-lg px-3 py-2"
             >
               <option value="any">any (all interfaces)</option>
               {interfaces.map(iface => (
@@ -155,23 +155,23 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
           </div>
 
           <div className="col-span-2">
-            <label className="text-xs text-gray-400 block mb-1">BPF Filter (optional)</label>
+            <label className="text-xs text-slate-600 block mb-1">BPF Filter (optional)</label>
             <input
               type="text"
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="e.g., port 443, host 203.0.113.1, tcp"
-              className="w-full bg-gray-800 text-gray-200 text-sm border border-gray-700 rounded-lg px-3 py-2"
+              className="w-full bg-white text-slate-800 text-sm border border-slate-200 rounded-lg px-3 py-2"
             />
           </div>
 
           <div>
-            <label className="text-xs text-gray-400 block mb-1">Max Packets</label>
+            <label className="text-xs text-slate-600 block mb-1">Max Packets</label>
             <input
               type="number"
               value={maxPackets}
               onChange={e => setMaxPackets(Math.max(100, Number(e.target.value)))}
-              className="w-full bg-gray-800 text-gray-200 text-sm border border-gray-700 rounded-lg px-3 py-2"
+              className="w-full bg-white text-slate-800 text-sm border border-slate-200 rounded-lg px-3 py-2"
               min={100}
               max={1000000}
             />
@@ -181,20 +181,20 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
         <button
           onClick={startCapture}
           disabled={starting || activeCount >= 3}
-          className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-500 disabled:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-green-700 hover:bg-green-800 disabled:bg-slate-200 disabled:text-slate-600 text-white text-sm font-medium rounded-lg transition-colors"
         >
           {starting ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
           {starting ? 'Starting...' : 'Start Capture'}
         </button>
         {activeCount >= 3 && (
-          <p className="text-xs text-yellow-400 mt-2">Max 3 concurrent captures. Stop one first.</p>
+          <p className="text-xs text-yellow-800 mt-2">Max 3 concurrent captures. Stop one first.</p>
         )}
       </div>
 
       {/* Session List */}
       {sessions.length > 0 && (
-        <div className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Capture Sessions</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
+          <h3 className="text-sm font-semibold text-slate-700 mb-3">Capture Sessions</h3>
           <div className="space-y-2">
             {sessions.map(session => (
               <div
@@ -202,32 +202,32 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
                 className={`flex items-center gap-3 p-3 rounded-lg border ${
                   session.status === 'running' ? 'border-green-500/50 bg-green-500/5' :
                   session.status === 'error' ? 'border-red-500/50 bg-red-500/5' :
-                  'border-gray-700/50 bg-gray-800/30'
+                  'border-slate-200 bg-slate-100'
                 }`}
               >
                 {/* Status indicator */}
                 <div className={`w-2 h-2 rounded-full ${
                   session.status === 'running' ? 'bg-green-500 animate-pulse' :
                   session.status === 'error' ? 'bg-red-500' :
-                  'bg-gray-500'
+                  'bg-slate-500'
                 }`} />
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 text-sm">
-                    <Wifi size={14} className="text-gray-500" />
-                    <span className="font-mono text-gray-300">{session.interface}</span>
+                    <Wifi size={14} className="text-slate-500" />
+                    <span className="font-mono text-slate-700">{session.interface}</span>
                     {session.capture_filter && (
-                      <span className="text-xs text-gray-500 truncate">({session.capture_filter})</span>
+                      <span className="text-xs text-slate-500 truncate">({session.capture_filter})</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
+                  <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
                     <span>{formatDuration(session.duration_seconds)}</span>
                     {session.packet_count > 0 && <span>{session.packet_count.toLocaleString()} pkts</span>}
                     {session.file_size_bytes > 0 && <span>{formatBytes(session.file_size_bytes)}</span>}
                   </div>
                   {session.error && (
-                    <div className="flex items-center gap-1 text-xs text-red-400 mt-1">
+                    <div className="flex items-center gap-1 text-xs text-red-700 mt-1">
                       <AlertCircle size={12} /> {session.error}
                     </div>
                   )}
@@ -238,7 +238,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
                   {session.status === 'running' && (
                     <button
                       onClick={() => stopCapture(session.session_id)}
-                      className="p-1.5 bg-red-600 hover:bg-red-500 text-white rounded"
+                      className="p-1.5 bg-red-600 hover:bg-red-700 text-white rounded"
                       title="Stop capture"
                     >
                       <Square size={14} />
@@ -247,7 +247,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
                   {session.status !== 'running' && (
                     <button
                       onClick={() => deleteCapture(session.session_id)}
-                      className="p-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded"
+                      className="p-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded"
                       title="Delete"
                     >
                       <Trash2 size={14} />

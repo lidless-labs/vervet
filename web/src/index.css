@@ -4,6 +4,6 @@
 
 @layer base {
   body {
-    @apply bg-background text-gray-100;
+    @apply bg-slate-50 text-slate-800;
   }
 }

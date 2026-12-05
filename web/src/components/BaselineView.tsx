@@ -75,18 +75,18 @@ const BaselineView: React.FC = () => {
   }, [baseline, compare]);
 
   const deviationColor = (sigma: number) => {
-    if (sigma > 2) return 'text-red-400';
-    if (sigma > 1) return 'text-yellow-300';
-    return 'text-green-400';
+    if (sigma > 2) return 'text-red-700';
+    if (sigma > 1) return 'text-yellow-800';
+    return 'text-green-700';
   };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <button className="px-3 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-sm" onClick={buildBaseline} disabled={loading}>
+        <button className="px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm" onClick={buildBaseline} disabled={loading}>
           {loading ? 'Working…' : 'Build Baseline'}
         </button>
-        <button className="px-3 py-2 rounded bg-gray-700 hover:bg-gray-600 text-white text-sm" onClick={runCompare} disabled={loading || !baseline}>
+        <button className="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm" onClick={runCompare} disabled={loading || !baseline}>
           Compare Current Traffic
         </button>
       </div>
@@ -94,35 +94,35 @@ const BaselineView: React.FC = () => {
       {baseline && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-gray-900/40 border border-gray-700/50 rounded-lg p-3">
-              <div className="text-xs text-gray-500">Built At</div>
-              <div className="text-sm text-gray-100 mt-1">{new Date(baseline.built_at).toLocaleString()}</div>
+            <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-3">
+              <div className="text-xs text-slate-500">Built At</div>
+              <div className="text-sm text-slate-800 mt-1">{new Date(baseline.built_at).toLocaleString()}</div>
             </div>
-            <div className="bg-gray-900/40 border border-gray-700/50 rounded-lg p-3">
-              <div className="text-xs text-gray-500">Avg Bytes / Hour</div>
-              <div className="text-lg text-gray-100 mt-1">{Math.round(baseline.traffic_volume.bytes_per_hour_mean).toLocaleString()}</div>
+            <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-3">
+              <div className="text-xs text-slate-500">Avg Bytes / Hour</div>
+              <div className="text-lg text-slate-800 mt-1">{Math.round(baseline.traffic_volume.bytes_per_hour_mean).toLocaleString()}</div>
             </div>
-            <div className="bg-gray-900/40 border border-gray-700/50 rounded-lg p-3">
-              <div className="text-xs text-gray-500">Hosts (Internal / External)</div>
-              <div className="text-lg text-gray-100 mt-1">{baseline.host_profile.internal_hosts} / {baseline.host_profile.external_hosts}</div>
+            <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-3">
+              <div className="text-xs text-slate-500">Hosts (Internal / External)</div>
+              <div className="text-lg text-slate-800 mt-1">{baseline.host_profile.internal_hosts} / {baseline.host_profile.external_hosts}</div>
             </div>
-            <div className="bg-gray-900/40 border border-gray-700/50 rounded-lg p-3">
-              <div className="text-xs text-gray-500">Avg DNS Query Length</div>
-              <div className="text-lg text-gray-100 mt-1">{baseline.dns_profile.avg_query_length.toFixed(1)}</div>
+            <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-3">
+              <div className="text-xs text-slate-500">Avg DNS Query Length</div>
+              <div className="text-lg text-slate-800 mt-1">{baseline.dns_profile.avg_query_length.toFixed(1)}</div>
             </div>
           </div>
 
-          <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4 h-72">
-            <h3 className="text-sm text-gray-300 mb-3">Protocol Mix: Baseline vs Current</h3>
+          <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
+            <h3 className="text-sm text-slate-700 mb-3">Protocol Mix: Baseline vs Current</h3>
             <ResponsiveContainer width="100%" height="90%">
               <BarChart data={protoChart}>
-                <CartesianGrid stroke="#2a2a38" strokeDasharray="3 3" />
-                <XAxis dataKey="protocol" stroke="#888" />
-                <YAxis stroke="#888" />
-                <Tooltip />
+                <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                <XAxis dataKey="protocol" stroke="#64748b" />
+                <YAxis stroke="#64748b" />
+                <Tooltip contentStyle={{ borderColor: '#e2e8f0', borderRadius: 8, color: '#1e293b' }} itemStyle={{ color: '#1e293b' }} cursor={{ fill: '#f1f5f9' }} />
                 <Legend />
                 <Bar dataKey="baseline" fill="#3b82f6" />
-                <Bar dataKey="current" fill="#22d3ee" />
+                <Bar dataKey="current" fill="#0891b2" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -130,12 +130,12 @@ const BaselineView: React.FC = () => {
       )}
 
       {compare && compare.deviations.length > 0 && (
-        <div className="bg-gray-900/40 border border-gray-700/50 rounded-xl p-4">
-          <h3 className="text-sm text-gray-300 mb-3">Deviation Indicators</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4">
+          <h3 className="text-sm text-slate-700 mb-3">Deviation Indicators</h3>
           <div className="space-y-2">
             {compare.deviations.map((d) => (
-              <div key={d.metric} className="flex justify-between text-sm border-b border-gray-800/50 pb-2">
-                <span className="text-gray-300">{d.metric}</span>
+              <div key={d.metric} className="flex justify-between text-sm border-b border-slate-200 pb-2">
+                <span className="text-slate-700">{d.metric}</span>
                 <span className={deviationColor(d.sigma)}>{d.sigma.toFixed(2)}σ</span>
               </div>
             ))}

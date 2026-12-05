@@ -120,17 +120,17 @@ const Settings: React.FC = () => {
   };
 
   const apiKeySection = (
-    <section className="bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-4" aria-labelledby="api-key-heading">
+    <section className="bg-white border border-slate-200 rounded-lg shadow-sm p-6 space-y-4" aria-labelledby="api-key-heading">
       <div>
-        <h3 id="api-key-heading" className="text-base font-medium text-gray-200">API Authentication</h3>
-        <p className="text-sm text-gray-500 mt-1">Your key is kept in this browser tab only and sent in the X-API-Key header.</p>
+        <h3 id="api-key-heading" className="text-base font-medium text-slate-800">API Authentication</h3>
+        <p className="text-sm text-slate-500 mt-1">Your key is kept in this browser tab only and sent in the X-API-Key header.</p>
       </div>
-      <label className="block text-sm text-gray-400" htmlFor="vervet-api-key">API key</label>
-      <input id="vervet-api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none w-full" placeholder="Enter API key" />
+      <label className="block text-sm text-slate-600" htmlFor="vervet-api-key">API key</label>
+      <input id="vervet-api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none w-full" placeholder="Enter API key" />
       <div className="flex gap-2">
-        <button type="button" onClick={() => { setApiKeyForSession(apiKey); setSavedApiKey(apiKey.trim()); void fetchSettings(); }} className="px-3 py-2 rounded-lg text-sm bg-cyan-600 hover:bg-cyan-500 text-white">Save for this session</button>
-        <button type="button" onClick={() => { setApiKeyForSession(''); setApiKey(''); setSavedApiKey(''); }} className="px-3 py-2 rounded-lg text-sm border border-gray-700 text-gray-300">Clear key</button>
-        {savedApiKey && <span className="text-sm text-emerald-400 self-center">Key saved for this session</span>}
+        <button type="button" onClick={() => { setApiKeyForSession(apiKey); setSavedApiKey(apiKey.trim()); void fetchSettings(); }} className="px-3 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Save for this session</button>
+        <button type="button" onClick={() => { setApiKeyForSession(''); setApiKey(''); setSavedApiKey(''); }} className="px-3 py-2 rounded-lg text-sm border border-slate-200 text-slate-700">Clear key</button>
+        {savedApiKey && <span className="text-sm text-emerald-800 self-center">Key saved for this session</span>}
       </div>
     </section>
   );
@@ -140,24 +140,24 @@ const Settings: React.FC = () => {
   }
 
   if (!settings) {
-    return <div className="space-y-6 max-w-3xl">{apiKeySection}<div className="text-gray-500 py-8">Failed to load settings. Save or update the API key and retry.</div></div>;
+    return <div className="space-y-6 max-w-3xl">{apiKeySection}<div className="text-slate-500 py-8">Failed to load settings. Save or update the API key and retry.</div></div>;
   }
 
-  const inputClass = 'bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 focus:border-cyan-500 focus:outline-none w-full';
-  const labelClass = 'block text-sm text-gray-400 mb-1';
-  const sectionClass = 'bg-gray-900/50 border border-gray-800 rounded-xl p-6 space-y-4';
+  const inputClass = 'bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none w-full';
+  const labelClass = 'block text-sm text-slate-600 mb-1';
+  const sectionClass = 'bg-white border border-slate-200 rounded-lg shadow-sm p-6 space-y-4';
 
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-semibold text-gray-100">Settings</h2>
-          <p className="text-gray-500 text-sm mt-1">Configure threat intel, scoring, and display preferences.</p>
+          <h2 className="text-xl font-semibold text-slate-800">Settings</h2>
+          <p className="text-slate-500 text-sm mt-1">Configure threat intel, scoring, and display preferences.</p>
         </div>
         <button
           onClick={saveSettings}
           disabled={saving}
-          className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
           Save
@@ -167,18 +167,18 @@ const Settings: React.FC = () => {
       {apiKeySection}
 
       <div className={sectionClass}>
-        <h3 className="text-base font-medium text-gray-200">Data Mode</h3>
-        <p className="text-sm text-gray-500">Demo mode uses bundled sanitized Zeek logs. Live mode expects local Zeek/Suricata ingestion.</p>
+        <h3 className="text-base font-medium text-slate-800">Data Mode</h3>
+        <p className="text-sm text-slate-500">Demo mode uses bundled sanitized Zeek logs. Live mode expects local Zeek/Suricata ingestion.</p>
         <div className="flex gap-2">
           <button
             onClick={() => toggleDataMode(true)}
-            className={`px-3 py-2 rounded-lg text-sm border ${demoMode ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300' : 'border-gray-700 text-gray-400'}`}
+            className={`px-3 py-2 rounded-lg text-sm border ${demoMode ? 'border-blue-500 bg-blue-500/20 text-blue-700' : 'border-slate-200 text-slate-600'}`}
           >
             Demo Mode
           </button>
           <button
             onClick={() => toggleDataMode(false)}
-            className={`px-3 py-2 rounded-lg text-sm border ${!demoMode ? 'border-cyan-500 bg-cyan-500/20 text-cyan-300' : 'border-gray-700 text-gray-400'}`}
+            className={`px-3 py-2 rounded-lg text-sm border ${!demoMode ? 'border-blue-500 bg-blue-500/20 text-blue-700' : 'border-slate-200 text-slate-600'}`}
           >
             Live Mode
           </button>
@@ -187,7 +187,7 @@ const Settings: React.FC = () => {
 
       {/* Threat Intel */}
       <div className={sectionClass}>
-        <h3 className="text-base font-medium text-gray-200">Threat Intelligence</h3>
+        <h3 className="text-base font-medium text-slate-800">Threat Intelligence</h3>
 
         <div>
           <label className={labelClass}>AlienVault OTX API Key</label>
@@ -201,7 +201,7 @@ const Settings: React.FC = () => {
             />
             <button
               onClick={() => setShowOtx(!showOtx)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
             >
               {showOtx ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -220,7 +220,7 @@ const Settings: React.FC = () => {
             />
             <button
               onClick={() => setShowAbuse(!showAbuse)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
             >
               {showAbuse ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -230,7 +230,7 @@ const Settings: React.FC = () => {
 
       {/* Scoring */}
       <div className={sectionClass}>
-        <h3 className="text-base font-medium text-gray-200">Scoring Weights</h3>
+        <h3 className="text-base font-medium text-slate-800">Scoring Weights</h3>
         <div className="grid grid-cols-2 gap-4">
           {(['beacon_weight', 'dns_weight', 'threat_weight', 'connection_weight'] as const).map((key) => (
             <div key={key}>
@@ -267,7 +267,7 @@ const Settings: React.FC = () => {
 
       {/* Export */}
       <div className={sectionClass}>
-        <h3 className="text-base font-medium text-gray-200">Export</h3>
+        <h3 className="text-base font-medium text-slate-800">Export</h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Default Format</label>
@@ -286,16 +286,16 @@ const Settings: React.FC = () => {
               id="include-evidence"
               checked={settings.export.include_evidence}
               onChange={(e) => updateNested('export', 'include_evidence', e.target.checked)}
-              className="accent-cyan-500"
+              className="accent-blue-600"
             />
-            <label htmlFor="include-evidence" className="text-sm text-gray-400">Include evidence in exports</label>
+            <label htmlFor="include-evidence" className="text-sm text-slate-600">Include evidence in exports</label>
           </div>
         </div>
       </div>
 
       {/* Display */}
       <div className={sectionClass}>
-        <h3 className="text-base font-medium text-gray-200">Display</h3>
+        <h3 className="text-base font-medium text-slate-800">Display</h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className={labelClass}>Rows per Page</label>

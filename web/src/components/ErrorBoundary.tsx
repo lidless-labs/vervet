@@ -44,21 +44,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="min-h-screen bg-background flex items-center justify-center p-6" role="alert">
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6" role="alert">
           <div className="max-w-md w-full rounded-xl border border-red-500/30 bg-red-500/5 p-8 text-center space-y-4">
-            <AlertTriangle size={40} className="mx-auto text-red-400" aria-hidden="true" />
-            <h1 className="text-xl font-semibold text-gray-100">Something went wrong</h1>
-            <p className="text-sm text-gray-400">
+            <AlertTriangle size={40} className="mx-auto text-red-700" aria-hidden="true" />
+            <h1 className="text-xl font-semibold text-slate-800">Something went wrong</h1>
+            <p className="text-sm text-slate-600">
               An unexpected error occurred. This has been logged.
             </p>
             {this.state.error && (
-              <pre className="mt-2 text-xs text-red-300/70 bg-background/50 rounded p-3 overflow-auto max-h-32 text-left">
+              <pre className="mt-2 text-xs text-red-700 bg-slate-50 rounded p-3 overflow-auto max-h-32 text-left">
                 {this.state.error.message}
               </pre>
             )}
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/20 text-red-300 border border-red-500/30 hover:bg-red-500/30 transition-colors text-sm"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500/20 text-red-700 border border-red-500/30 hover:bg-red-500/30 transition-colors text-sm"
               aria-label="Try again"
             >
               <RefreshCw size={14} aria-hidden="true" />
@@ -95,12 +95,12 @@ export const QueryErrorMessage: React.FC<QueryErrorMessageProps> = ({
       className={`flex items-center gap-3 px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/5 ${className}`}
       role="alert"
     >
-      <AlertTriangle size={16} className="text-red-400 flex-shrink-0" aria-hidden="true" />
-      <p className="text-sm text-red-300 flex-1 truncate">{error.message}</p>
+      <AlertTriangle size={16} className="text-red-700 flex-shrink-0" aria-hidden="true" />
+      <p className="text-sm text-red-700 flex-1 truncate">{error.message}</p>
       {onRetry && (
         <button
           onClick={onRetry}
-          className="flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors flex-shrink-0"
+          className="flex items-center gap-1.5 px-3 py-1 rounded text-xs border border-red-500/30 text-red-700 hover:bg-red-500/10 transition-colors flex-shrink-0"
           aria-label="Retry failed request"
         >
           <RefreshCw size={12} aria-hidden="true" />

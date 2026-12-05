@@ -41,11 +41,11 @@ interface Session {
 }
 
 const SEVERITY_COLORS: Record<string, string> = {
-  critical: 'border-red-500 bg-red-500/10 text-red-400',
-  high: 'border-orange-500 bg-orange-500/10 text-orange-400',
-  medium: 'border-yellow-500 bg-yellow-500/10 text-yellow-400',
-  low: 'border-green-500 bg-green-500/10 text-green-400',
-  info: 'border-gray-500 bg-gray-500/10 text-gray-400',
+  critical: 'border-red-500 bg-red-500/10 text-red-700',
+  high: 'border-orange-500 bg-orange-500/10 text-orange-800',
+  medium: 'border-yellow-500 bg-yellow-500/10 text-yellow-800',
+  low: 'border-green-500 bg-green-500/10 text-green-700',
+  info: 'border-slate-200 bg-white text-slate-600',
 };
 
 const EVENT_ICONS: Record<string, React.ElementType> = {
@@ -149,16 +149,16 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
       {/* Header & Filters */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <Network size={20} className="text-cyan-400" />
-          <h2 className="text-lg font-semibold text-gray-100">Network Sessions</h2>
-          <span className="text-sm text-gray-500">({total} total)</span>
+          <Network size={20} className="text-blue-700" />
+          <h2 className="text-lg font-semibold text-slate-800">Network Sessions</h2>
+          <span className="text-sm text-slate-500">({total} total)</span>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value)}
-            className="bg-gray-800 text-gray-200 text-xs border border-gray-600 rounded px-2 py-1"
+            className="bg-white text-slate-800 text-xs border border-slate-200 rounded px-2 py-1"
           >
             <option value="threat_score">Threat Score</option>
             <option value="start_time">Time</option>
@@ -170,7 +170,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
           <select
             value={minThreat}
             onChange={e => setMinThreat(e.target.value)}
-            className="bg-gray-800 text-gray-200 text-xs border border-gray-600 rounded px-2 py-1"
+            className="bg-white text-slate-800 text-xs border border-slate-200 rounded px-2 py-1"
           >
             <option value="info">All Levels</option>
             <option value="low">Low+</option>
@@ -184,7 +184,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
             placeholder="Filter IP..."
             value={ipFilter}
             onChange={e => setIpFilter(e.target.value)}
-            className="bg-gray-800 text-gray-200 text-xs border border-gray-600 rounded px-2 py-1 w-32"
+            className="bg-white text-slate-800 text-xs border border-slate-200 rounded px-2 py-1 w-32"
           />
         </div>
       </div>
@@ -192,21 +192,21 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
       {/* Session List */}
       {loading ? (
         <div className="flex items-center justify-center py-12">
-          <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : sessions.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">
+        <div className="text-center py-12 text-slate-500">
           <Network size={32} className="mx-auto mb-2 opacity-50" />
           <p>No sessions found. Load log data first.</p>
         </div>
       ) : (
         <div className="space-y-2">
           {sessions.map(session => (
-            <div key={session.session_id} className={`border rounded-lg overflow-hidden ${SEVERITY_COLORS[session.threat_level] || SEVERITY_COLORS.info}`}>
+            <div key={session.session_id} className={`border rounded-lg shadow-sm overflow-hidden ${SEVERITY_COLORS[session.threat_level] || SEVERITY_COLORS.info}`}>
               {/* Session Header */}
               <button
                 onClick={() => toggleExpand(session.session_id)}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-white/5 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-900/5 transition-colors"
               >
                 {expandedId === session.session_id ? (
                   <ChevronDown size={16} className="shrink-0" />
@@ -217,23 +217,23 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                 <div className="flex-1 min-w-0 grid grid-cols-6 gap-3 items-center text-sm">
                   <div className="col-span-2">
                     <span className="font-mono text-xs">{session.src_ip}</span>
-                    <span className="text-gray-600 mx-1">↔</span>
+                    <span className="text-slate-500 mx-1">↔</span>
                     <span className="font-mono text-xs">{session.dst_ip}</span>
                   </div>
 
-                  <div className="text-xs text-gray-400">
+                  <div className="text-xs text-slate-600">
                     <Clock size={12} className="inline mr-1" />
                     {formatDuration(session.duration_seconds)}
                   </div>
 
-                  <div className="text-xs text-gray-400">
+                  <div className="text-xs text-slate-600">
                     {session.connection_count} conn
                     {session.alert_count > 0 && (
-                      <span className="ml-1 text-red-400">· {session.alert_count} alert{session.alert_count > 1 ? 's' : ''}</span>
+                      <span className="ml-1 text-red-700">· {session.alert_count} alert{session.alert_count > 1 ? 's' : ''}</span>
                     )}
                   </div>
 
-                  <div className="text-xs text-gray-400">
+                  <div className="text-xs text-slate-600">
                     {formatBytes(session.total_bytes)}
                   </div>
 
@@ -244,10 +244,10 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                       </span>
                     ))}
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                      session.threat_level === 'critical' ? 'bg-red-500/20 text-red-400' :
-                      session.threat_level === 'high' ? 'bg-orange-500/20 text-orange-400' :
-                      session.threat_level === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                      'bg-gray-500/20 text-gray-400'
+                      session.threat_level === 'critical' ? 'bg-red-500/20 text-red-700' :
+                      session.threat_level === 'high' ? 'bg-orange-500/20 text-orange-800' :
+                      session.threat_level === 'medium' ? 'bg-yellow-500/20 text-yellow-800' :
+                      'bg-slate-100 text-slate-600'
                     }`}>
                       {(session.threat_score * 100).toFixed(0)}
                     </span>
@@ -257,27 +257,27 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
 
               {/* Expanded Event Timeline */}
               {expandedId === session.session_id && (
-                <div className="border-t border-gray-700/50 px-4 py-3 bg-gray-950/50">
+                <div className="border-t border-slate-200 px-4 py-3 bg-slate-50">
                   {/* Session Details */}
-                  <div className="grid grid-cols-4 gap-4 mb-4 text-xs text-gray-400">
+                  <div className="grid grid-cols-4 gap-4 mb-4 text-xs text-slate-600">
                     <div>
-                      <span className="text-gray-600">Start:</span> {formatTimestamp(session.start_time)}
+                      <span className="text-slate-500">Start:</span> {formatTimestamp(session.start_time)}
                     </div>
                     <div>
-                      <span className="text-gray-600">End:</span> {formatTimestamp(session.end_time)}
+                      <span className="text-slate-500">End:</span> {formatTimestamp(session.end_time)}
                     </div>
                     <div>
-                      <span className="text-gray-600">Protocols:</span> {session.protocols.join(', ') || 'N/A'}
+                      <span className="text-slate-500">Protocols:</span> {session.protocols.join(', ') || 'N/A'}
                     </div>
                     <div>
-                      <span className="text-gray-600">Services:</span> {session.services.join(', ') || 'N/A'}
+                      <span className="text-slate-500">Services:</span> {session.services.join(', ') || 'N/A'}
                     </div>
                   </div>
 
                   {/* Event Timeline */}
                   {loadingEvents ? (
                     <div className="flex items-center justify-center py-4">
-                      <div className="w-4 h-4 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
+                      <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                     </div>
                   ) : (
                     <div className="space-y-1 max-h-80 overflow-y-auto">
@@ -285,19 +285,19 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                         const Icon = EVENT_ICONS[event.event_type] || Activity;
                         return (
                           <div key={idx} className="flex items-start gap-2 py-1 text-xs">
-                            <span className="text-gray-600 font-mono shrink-0 w-36">
+                            <span className="text-slate-500 font-mono shrink-0 w-36">
                               {formatTimestamp(event.timestamp)}
                             </span>
                             <Icon size={14} className={`shrink-0 mt-0.5 ${
-                              event.severity === 'critical' ? 'text-red-400' :
-                              event.severity === 'high' ? 'text-orange-400' :
-                              event.event_type === 'alert' ? 'text-yellow-400' :
-                              event.event_type === 'dns' ? 'text-blue-400' :
-                              'text-gray-500'
+                              event.severity === 'critical' ? 'text-red-700' :
+                              event.severity === 'high' ? 'text-orange-800' :
+                              event.event_type === 'alert' ? 'text-yellow-800' :
+                              event.event_type === 'dns' ? 'text-blue-700' :
+                              'text-slate-500'
                             }`} />
                             <span className={`${
                               event.severity === 'critical' || event.severity === 'high'
-                                ? 'text-gray-200 font-medium' : 'text-gray-400'
+                                ? 'text-slate-800 font-medium' : 'text-slate-600'
                             }`}>
                               {event.summary}
                             </span>
@@ -305,7 +305,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                         );
                       })}
                       {expandedEvents.length === 0 && (
-                        <p className="text-gray-600 text-center py-2">No events in this session</p>
+                        <p className="text-slate-500 text-center py-2">No events in this session</p>
                       )}
                     </div>
                   )}
