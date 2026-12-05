@@ -3,8 +3,12 @@ Ingest router for loading log files into Vervet.
 Provides endpoints for loading directories of Zeek and Suricata logs.
 """
 from fastapi import APIRouter, HTTPException, status, Depends, UploadFile, File
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
+from collections import deque
 from pathlib import Path
+from threading import Event, Timer
+from time import monotonic
 from typing import Optional, Annotated
 import logging
 import json
@@ -16,7 +20,12 @@ import tempfile
 from api.services.log_store import log_store
 from api.dependencies.auth import api_key_auth
 from api.config import is_production, settings
-from api.parsers.pcap_converter import convert_tshark_json
+from api.parsers.pcap_converter import (
+    PacketTreeRequired,
+    TSHARK_FIELDS,
+    convert_tshark_fields,
+    convert_tshark_json_lines,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +33,79 @@ router = APIRouter()
 
 PCAP_MAX_SIZE_BYTES = 100 * 1024 * 1024
 PCAP_TEMP_ROOT = Path(tempfile.gettempdir()) / "bro_hunter_pcaps"
+TSHARK_TIMEOUT = 300
+TSHARK_STDERR_LIMIT = 64 * 1024
+
+
+def _stream_tshark(command, convert, deadline):
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise subprocess.TimeoutExpired(command, TSHARK_TIMEOUT)
+
+    # Redirect stderr to a file so it cannot fill a pipe while stdout is read.
+    with tempfile.TemporaryFile() as errors, subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=errors, text=True,
+    ) as process:
+        timed_out = Event()
+
+        def read_errors():
+            errors.seek(0)
+            return errors.read(TSHARK_STDERR_LIMIT).decode(errors="replace").strip()
+
+        def kill_on_timeout():
+            if process.poll() is None:
+                timed_out.set()
+                process.kill()
+
+        timer = Timer(max(0, deadline - monotonic()), kill_on_timeout)
+        timer.start()
+        try:
+            parse_error = None
+            try:
+                records = convert(process.stdout)
+            except json.JSONDecodeError as exc:
+                parse_error = exc
+                deque(process.stdout, maxlen=0)
+
+            if process.wait():
+                detail = read_errors()
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Failed to parse PCAP with tshark: {detail or 'unknown error'}",
+                )
+            if parse_error is not None:
+                raise parse_error
+            return records
+        finally:
+            timer.cancel()
+            timer.join()
+            if process.poll() is None:
+                process.kill()
+            if timed_out.is_set():
+                # Keep tshark's diagnostic, which a pending 400 would otherwise carry.
+                detail = read_errors()
+                if detail:
+                    logger.warning("tshark timed out: %s", detail)
+                raise subprocess.TimeoutExpired(command, TSHARK_TIMEOUT, stderr=detail)
+
+
+def _read_pcap(path: Path):
+    deadline = monotonic() + TSHARK_TIMEOUT
+    tshark = ["tshark", "-r", str(path)]
+    fields = ["-T", "fields", "-E", "header=n", "-E", "separator=/t",
+              "-E", "occurrence=a", "-E", "aggregator=,"]
+    for name in TSHARK_FIELDS:
+        fields.extend(("-e", name))
+
+    try:
+        return _stream_tshark(tshark + fields, convert_tshark_fields, deadline)
+    except PacketTreeRequired:
+        pass
+
+    # Preserve legacy top-level layer and duplicate-key handling for nested
+    # dissection. Keep only the protocols the converter consumes.
+    tree = ["-T", "json", "-j", "frame ip ipv6 tcp udp icmp dns"]
+    return _stream_tshark(tshark + tree, convert_tshark_json_lines, deadline)
 
 
 class IngestDirectoryRequest(BaseModel):
@@ -230,38 +312,14 @@ async def ingest_pcap(
                 f.write(chunk)
 
         try:
-            tshark_result = subprocess.run(
-                ["tshark", "-r", str(pcap_path), "-T", "json"],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=300,
-            )
+            connections, dns_queries, alerts = await run_in_threadpool(_read_pcap, pcap_path)
         except subprocess.TimeoutExpired:
             raise HTTPException(
                 status_code=status.HTTP_408_REQUEST_TIMEOUT,
                 detail="tshark processing timed out after 300 seconds. The PCAP may be too large.",
             )
 
-        if tshark_result.returncode != 0:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to parse PCAP with tshark: {tshark_result.stderr.strip() or 'unknown error'}",
-            )
-
-        tshark_json = json.loads(tshark_result.stdout or "[]")
-        connections, dns_queries, alerts = convert_tshark_json(tshark_json)
-
-        log_store.clear()
-        for conn in connections:
-            log_store._add_connection(conn)
-        for query in dns_queries:
-            log_store._add_dns_query(query)
-        for alert in alerts:
-            log_store._add_alert(alert)
-
-        log_store.file_count = 1
-        log_store.total_records = len(connections) + len(dns_queries) + len(alerts)
+        log_store.replace_logs(connections, dns_queries, alerts)
 
         stats = _current_store_stats(file_count=1)
         return IngestDirectoryResponse(
