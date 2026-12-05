@@ -6,6 +6,22 @@ Vervet is a self-hosted workbench for hunting threats in Zeek and Suricata logs.
 
 This README describes [the current source on main](https://github.com/lidless-labs/vervet/tree/main). The latest GitHub release, [v0.1.1](https://github.com/lidless-labs/vervet/releases/tag/v0.1.1), predates the MCP server. Both npm manifests on main are private and declare version `0.1.0`. Lidless Labs Vervet has no public npm or PyPI package. The [npm package named `vervet`](https://registry.npmjs.org/vervet/latest) belongs to another project.
 
+## Screenshots
+
+These screenshots use the bundled demo data, which `docker compose up` loads by default. Its public and internal host addresses come from the documentation ranges 192.0.2.0/24, 198.51.100.0/24, and 203.0.113.0/24.
+
+Host Ranking orders hosts by composite threat score and shows the MITRE ATT&CK techniques behind each score.
+
+![Host Ranking page listing four hosts with threat scores, levels, indicator counts, and ATT&CK technique tags](docs/assets/screenshots/hosts.png)
+
+The host deep-dive breaks one host's score into its connections, DNS activity, alerts, beacons, and timeline.
+
+![Host deep-dive for 192.0.2.14 showing a critical threat score of 82, its ATT&CK techniques, and traffic totals](docs/assets/screenshots/host-detail.png)
+
+Hunt Hypotheses turns common investigations into step-by-step plans tagged with ATT&CK techniques.
+
+![Hunt Hypotheses page with five hunt plans, including DNS tunneling and C2 beaconing](docs/assets/screenshots/hypotheses.png)
+
 ## Install and run
 
 ### Docker Compose
