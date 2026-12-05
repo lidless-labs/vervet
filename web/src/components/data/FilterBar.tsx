@@ -21,7 +21,7 @@ const SEVERITIES: { value: ThreatLevel; label: string; color: string }[] = [
   { value: 'high' as ThreatLevel, label: 'High', color: 'bg-orange-500' },
   { value: 'medium' as ThreatLevel, label: 'Medium', color: 'bg-amber-500' },
   { value: 'low' as ThreatLevel, label: 'Low', color: 'bg-blue-500' },
-  { value: 'info' as ThreatLevel, label: 'Info', color: 'bg-gray-500' },
+  { value: 'info' as ThreatLevel, label: 'Info', color: 'bg-slate-500' },
 ];
 
 export const FilterBar: React.FC<FilterBarProps> = ({
@@ -62,19 +62,19 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       {/* Main search row */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1 max-w-md">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
           <input
             type="text"
             value={filters.search}
             onChange={(e) => update({ search: e.target.value })}
             placeholder={placeholder}
             aria-label="Search threats"
-            className="w-full pl-8 pr-8 py-1.5 text-sm bg-background border border-gray-700 rounded text-gray-200 placeholder-gray-500 focus:outline-none focus:border-accent-cyan"
+            className="w-full pl-8 pr-8 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded text-slate-800 placeholder-slate-500 focus:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/30"
           />
           {filters.search && (
             <button
               onClick={() => update({ search: '' })}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
               aria-label="Clear search"
             >
               <X size={14} aria-hidden="true" />
@@ -88,14 +88,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           aria-label={`${expanded ? 'Collapse' : 'Expand'} filters`}
           className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border transition-colors ${
             expanded || hasActiveFilters
-              ? 'border-accent-cyan/50 text-accent-cyan bg-accent-cyan/5'
-              : 'border-gray-700 text-gray-400 hover:text-gray-300'
+              ? 'border-blue-500/50 text-blue-700 bg-blue-500/5'
+              : 'border-slate-200 text-slate-600 hover:text-slate-700'
           }`}
         >
           <Filter size={14} aria-hidden="true" />
           Filters
           {hasActiveFilters && (
-            <span className="w-4 h-4 rounded-full bg-accent-cyan text-background text-[10px] flex items-center justify-center font-bold" aria-label={`${filters.severity.length + (filters.minScore > 0 || filters.maxScore < 100 ? 1 : 0)} active filters`}>
+            <span className="w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold" aria-label={`${filters.severity.length + (filters.minScore > 0 || filters.maxScore < 100 ? 1 : 0)} active filters`}>
               {filters.severity.length + (filters.minScore > 0 || filters.maxScore < 100 ? 1 : 0)}
             </span>
           )}
@@ -104,7 +104,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         {hasActiveFilters && (
           <button
             onClick={() => onChange(defaultFilterState)}
-            className="text-xs text-gray-500 hover:text-gray-300 underline"
+            className="text-xs text-slate-500 hover:text-slate-700 underline"
             aria-label="Clear all filters"
           >
             Clear all
@@ -114,11 +114,11 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 
       {/* Expanded filters */}
       {expanded && (
-        <div className="p-3 rounded-lg border border-gray-700/50 bg-surface/50 space-y-3" role="region" aria-label="Filter options">
+        <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 space-y-3" role="region" aria-label="Filter options">
           {/* Severity toggles */}
           {showSeverity && (
             <fieldset>
-              <legend className="text-xs text-gray-500 mb-1.5">Severity</legend>
+              <legend className="text-xs text-slate-500 mb-1.5">Severity</legend>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Severity filter toggles">
                 {SEVERITIES.map((sev) => {
                   const active = filters.severity.includes(sev.value);
@@ -130,8 +130,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       aria-label={`Filter by ${sev.label} severity`}
                       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs border transition-colors ${
                         active
-                          ? 'border-gray-500 bg-gray-700/50 text-gray-200'
-                          : 'border-gray-700 text-gray-500 hover:text-gray-400'
+                          ? 'border-slate-300 bg-slate-200 text-slate-800'
+                          : 'border-slate-200 text-slate-500 hover:text-slate-600'
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full ${sev.color} ${active ? 'opacity-100' : 'opacity-40'}`} aria-hidden="true" />
@@ -146,7 +146,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           {/* Score range */}
           {showScoreRange && (
             <div>
-              <p className="text-xs text-gray-500 mb-1.5" id="score-range-label">
+              <p className="text-xs text-slate-500 mb-1.5" id="score-range-label">
                 Score Range: {filters.minScore} – {filters.maxScore}
               </p>
               <div className="flex items-center gap-3">
@@ -156,7 +156,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   max={100}
                   value={filters.minScore}
                   onChange={(e) => update({ minScore: Number(e.target.value) })}
-                  className="flex-1 accent-accent-cyan"
+                  className="flex-1 accent-blue-600"
                   aria-label={`Minimum score: ${filters.minScore}`}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -168,7 +168,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   max={100}
                   value={filters.maxScore}
                   onChange={(e) => update({ maxScore: Number(e.target.value) })}
-                  className="flex-1 accent-accent-cyan"
+                  className="flex-1 accent-blue-600"
                   aria-label={`Maximum score: ${filters.maxScore}`}
                   aria-valuemin={0}
                   aria-valuemax={100}

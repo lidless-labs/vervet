@@ -13,10 +13,10 @@ const iconMap: Record<NotificationType, LucideIcon> = {
 };
 
 const colorMap: Record<NotificationType, string> = {
-  success: 'border-green-500/40 bg-green-500/10 text-green-400',
-  error: 'border-red-500/40 bg-red-500/10 text-red-400',
-  warning: 'border-yellow-500/40 bg-yellow-500/10 text-yellow-400',
-  info: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400',
+  success: 'border-green-200 bg-green-50 text-green-800',
+  error: 'border-red-200 bg-red-50 text-red-800',
+  warning: 'border-amber-200 bg-amber-50 text-amber-800',
+  info: 'border-blue-200 bg-blue-50 text-blue-800',
 };
 
 const NotificationToast: React.FC = () => {

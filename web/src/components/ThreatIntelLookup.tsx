@@ -73,11 +73,11 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
   };
 
   return (
-    <div className={`bg-gray-900/50 border border-gray-700/50 rounded-xl p-5 ${className}`}>
+    <div className={`bg-white border border-slate-200 rounded-lg shadow-sm p-5 ${className}`}>
       <div className="flex items-center gap-2 mb-4">
-        <Shield size={18} className="text-cyan-400" />
-        <h3 className="text-lg font-semibold text-gray-100">Threat Intelligence</h3>
-        <button onClick={handleCheckStatus} className="ml-auto text-xs text-gray-500 hover:text-gray-300">
+        <Shield size={18} className="text-blue-700" />
+        <h3 className="text-lg font-semibold text-slate-800">Threat Intelligence</h3>
+        <button onClick={handleCheckStatus} className="ml-auto text-xs text-slate-500 hover:text-slate-700">
           Check Sources
         </button>
       </div>
@@ -87,7 +87,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
         <div className="flex gap-2 mb-3 flex-wrap">
           {Object.entries(status.sources).map(([name, info]) => (
             <span key={name} className={`text-xs px-2 py-1 rounded ${
-              info.configured ? 'bg-green-500/20 text-green-400' : 'bg-gray-700/50 text-gray-500'
+              info.configured ? 'bg-green-500/20 text-green-800' : 'bg-slate-200 text-slate-600'
             }`}>
               {name}: {info.configured ? '✓' : '✗'}
             </span>
@@ -98,26 +98,26 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
       {/* Search */}
       <div className="flex gap-2 mb-4">
         <div className="flex-1 relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && handleLookup()}
             placeholder="Enter IP or domain..."
-            className="w-full bg-gray-800 text-gray-200 text-sm border border-gray-700 rounded-lg pl-9 pr-3 py-2"
+            className="w-full bg-white text-slate-800 text-sm border border-slate-200 rounded-lg pl-9 pr-3 py-2"
           />
         </div>
         <button
           onClick={handleLookup}
           disabled={loading || !query.trim()}
-          className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors"
+          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-600 text-white text-sm font-medium rounded-lg transition-colors"
         >
           {loading ? <Loader2 size={16} className="animate-spin" /> : 'Lookup'}
         </button>
       </div>
 
-      {error && <p className="text-red-400 text-sm mb-3">{error}</p>}
+      {error && <p className="text-red-700 text-sm mb-3">{error}</p>}
 
       {/* Results */}
       {result && (
@@ -129,19 +129,19 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
               : 'bg-green-500/10 border-green-500/50'
           }`}>
             {result.is_malicious ? (
-              <AlertTriangle size={20} className="text-red-400" />
+              <AlertTriangle size={20} className="text-red-700" />
             ) : (
-              <CheckCircle size={20} className="text-green-400" />
+              <CheckCircle size={20} className="text-green-700" />
             )}
             <div>
-              <span className={`font-semibold ${result.is_malicious ? 'text-red-300' : 'text-green-300'}`}>
+              <span className={`font-semibold ${result.is_malicious ? 'text-red-700' : 'text-green-700'}`}>
                 {result.indicator}
               </span>
-              <span className="text-gray-400 text-sm ml-2">
+              <span className="text-slate-600 text-sm ml-2">
                 {result.is_malicious ? 'MALICIOUS' : 'CLEAN'} — {result.sources_flagged}/{result.sources_checked} sources flagged
               </span>
             </div>
-            <span className="ml-auto text-sm font-mono text-gray-400">
+            <span className="ml-auto text-sm font-mono text-slate-600">
               {(result.max_confidence * 100).toFixed(0)}% confidence
             </span>
           </div>
@@ -150,30 +150,30 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
           {result.categories.length > 0 && (
             <div className="flex gap-1 flex-wrap">
               {result.categories.map((cat, i) => (
-                <span key={i} className="text-xs bg-gray-800 text-gray-400 px-2 py-0.5 rounded">{cat}</span>
+                <span key={i} className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded">{cat}</span>
               ))}
             </div>
           )}
 
           {/* Per-source results */}
           {result.results.map((r, i) => (
-            <div key={i} className="bg-gray-800/50 rounded-lg p-3 text-sm">
+            <div key={i} className="bg-slate-100 rounded-lg p-3 text-sm">
               <div className="flex items-center gap-2 mb-1">
-                <span className="font-medium text-gray-300">{r.source}</span>
+                <span className="font-medium text-slate-700">{r.source}</span>
                 <span className={`text-xs px-2 py-0.5 rounded ${
-                  r.malicious ? 'bg-red-500/20 text-red-400' : 'bg-green-500/20 text-green-400'
+                  r.malicious ? 'bg-red-500/20 text-red-700' : 'bg-green-500/20 text-green-800'
                 }`}>
                   {r.malicious ? 'Flagged' : 'Clean'}
                 </span>
-                <span className="text-xs text-gray-500 ml-auto">
+                <span className="text-xs text-slate-500 ml-auto">
                   {(r.confidence * 100).toFixed(0)}%
                 </span>
               </div>
-              <p className="text-gray-400 text-xs">{r.description}</p>
+              <p className="text-slate-600 text-xs">{r.description}</p>
               {r.references.length > 0 && (
                 <div className="mt-1 flex gap-2 flex-wrap">
                   {r.references.map((ref, j) => (
-                    <span key={j} className="text-xs text-cyan-400 flex items-center gap-1">
+                    <span key={j} className="text-xs text-blue-700 flex items-center gap-1">
                       <ExternalLink size={10} />{ref}
                     </span>
                   ))}

@@ -49,10 +49,10 @@ const SigmaImport: React.FC<SigmaImportProps> = ({ onImported }) => {
   };
 
   return (
-    <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 space-y-3">
+    <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-200">Import Sigma</h3>
-        <button onClick={loadTemplates} className="px-3 py-1.5 text-xs rounded border border-gray-700 bg-gray-800 text-gray-300">
+        <h3 className="text-sm font-semibold text-slate-800">Import Sigma</h3>
+        <button onClick={loadTemplates} className="px-3 py-1.5 text-xs rounded border border-slate-200 bg-slate-100 text-slate-700">
           {loading ? 'Loading…' : 'Load Templates'}
         </button>
       </div>
@@ -64,22 +64,22 @@ const SigmaImport: React.FC<SigmaImportProps> = ({ onImported }) => {
           const file = e.target.files?.[0];
           if (file) upload(file);
         }}
-        className="text-sm text-gray-300"
+        className="text-sm text-slate-700"
       />
-      {uploading && <p className="text-xs text-cyan-300">Importing…</p>}
+      {uploading && <p className="text-xs text-blue-700">Importing…</p>}
 
       {templates.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs text-gray-500">Bundled templates preview</p>
+          <p className="text-xs text-slate-500">Bundled templates preview</p>
           <div className="max-h-64 overflow-auto space-y-2">
             {templates.map((tpl) => (
-              <div key={tpl.filename} className="border border-gray-700 rounded-lg p-3 bg-gray-800/50">
+              <div key={tpl.filename} className="border border-slate-200 rounded-lg p-3 bg-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-gray-100 font-medium">{tpl.name}</span>
-                  <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">Sigma</span>
+                  <span className="text-sm text-slate-800 font-medium">{tpl.name}</span>
+                  <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-700">Sigma</span>
                 </div>
-                <p className="text-xs text-gray-400 mt-1">{tpl.description}</p>
-                <pre className="mt-2 text-[11px] text-gray-300 overflow-auto">{JSON.stringify(tpl.conditions, null, 2)}</pre>
+                <p className="text-xs text-slate-600 mt-1">{tpl.description}</p>
+                <pre className="mt-2 text-[11px] text-slate-700 overflow-auto">{JSON.stringify(tpl.conditions, null, 2)}</pre>
               </div>
             ))}
           </div>

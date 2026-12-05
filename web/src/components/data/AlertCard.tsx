@@ -18,33 +18,33 @@ const SEVERITY_CONFIG: Record<
   { color: string; bg: string; border: string; icon: React.ReactNode }
 > = {
   critical: {
-    color: 'text-red-400',
+    color: 'text-red-700',
     bg: 'bg-red-500/10',
     border: 'border-red-500/30',
     icon: <ShieldAlert size={16} />,
   },
   high: {
-    color: 'text-orange-400',
+    color: 'text-orange-800',
     bg: 'bg-orange-500/10',
     border: 'border-orange-500/30',
     icon: <AlertTriangle size={16} />,
   },
   medium: {
-    color: 'text-amber-400',
+    color: 'text-amber-800',
     bg: 'bg-amber-500/10',
     border: 'border-amber-500/30',
     icon: <AlertCircle size={16} />,
   },
   low: {
-    color: 'text-blue-400',
+    color: 'text-blue-700',
     bg: 'bg-blue-500/10',
     border: 'border-blue-500/30',
     icon: <Shield size={16} />,
   },
   info: {
-    color: 'text-gray-400',
-    bg: 'bg-gray-500/10',
-    border: 'border-gray-500/30',
+    color: 'text-slate-600',
+    bg: 'bg-slate-100',
+    border: 'border-slate-300',
     icon: <Info size={16} />,
   },
 };
@@ -69,7 +69,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({ alert, onClick, compact = 
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500">{lastSeen}</span>
+          <span className="text-xs text-slate-500">{lastSeen}</span>
           <span
             className={`text-sm font-mono font-bold ${sev.color}`}
           >
@@ -79,14 +79,14 @@ export const AlertCard: React.FC<AlertCardProps> = ({ alert, onClick, compact = 
       </div>
 
       {/* Entity */}
-      <p className="mt-2 font-mono text-sm text-gray-200 truncate">{alert.entity}</p>
+      <p className="mt-2 font-mono text-sm text-slate-800 truncate">{alert.entity}</p>
 
       {!compact && (
         <>
           {/* Reasons */}
           <ul className="mt-2 space-y-0.5">
             {alert.reasons.slice(0, 3).map((r, i) => (
-              <li key={i} className="text-xs text-gray-400 truncate">
+              <li key={i} className="text-xs text-slate-600 truncate">
                 • {r}
               </li>
             ))}
@@ -98,7 +98,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({ alert, onClick, compact = 
               {alert.mitre_techniques.map((t) => (
                 <span
                   key={t}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/20"
+                  className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-blue-500/10 text-blue-700 border border-blue-500/20"
                 >
                   {t}
                 </span>
@@ -107,7 +107,7 @@ export const AlertCard: React.FC<AlertCardProps> = ({ alert, onClick, compact = 
           )}
 
           {/* Footer */}
-          <div className="mt-2 flex items-center justify-between text-[10px] text-gray-500">
+          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
             <span>{alert.occurrence_count} occurrences</span>
             <span>
               Confidence: {(alert.confidence * 100).toFixed(0)}%

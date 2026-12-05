@@ -25,10 +25,10 @@ const Anomalies: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-100">Anomalies</h1>
-        <p className="text-sm text-gray-500 mt-1">Statistical anomaly detection with baseline profiling and host-level risk trends</p>
+        <h1 className="text-2xl font-bold text-slate-800">Anomalies</h1>
+        <p className="text-sm text-slate-500 mt-1">Statistical anomaly detection with baseline profiling and host-level risk trends</p>
       </div>
-      {loading ? <div className="text-sm text-gray-400">Running anomaly detection…</div> : <AnomalyDashboard anomalies={anomalies} />}
+      {loading ? <div className="text-sm text-slate-600">Running anomaly detection…</div> : <AnomalyDashboard anomalies={anomalies} />}
     </div>
   );
 };

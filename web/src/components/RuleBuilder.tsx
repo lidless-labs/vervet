@@ -46,10 +46,10 @@ const DEFAULT_RULE: RuleDraft = {
 };
 
 const severityClass: Record<RuleSeverity, string> = {
-  low: 'bg-green-500/20 text-green-300 border-green-500/40',
-  medium: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
-  high: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-  critical: 'bg-red-500/20 text-red-300 border-red-500/40',
+  low: 'bg-green-500/20 text-green-800 border-green-500/40',
+  medium: 'bg-yellow-500/20 text-yellow-800 border-yellow-500/40',
+  high: 'bg-orange-500/20 text-orange-800 border-orange-500/40',
+  critical: 'bg-red-500/20 text-red-700 border-red-500/40',
 };
 
 const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) => {
@@ -97,19 +97,19 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
   };
 
   return (
-    <div className="space-y-4 bg-gray-900/50 border border-gray-800 rounded-xl p-5">
+    <div className="space-y-4 bg-white border border-slate-200 rounded-lg shadow-sm p-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <input
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           placeholder="Rule name"
-          className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200"
+          className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800"
         />
         <input
           value={draft.description}
           onChange={(e) => setDraft({ ...draft, description: e.target.value })}
           placeholder="Description"
-          className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200"
+          className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800"
         />
       </div>
 
@@ -125,22 +125,22 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
           <option value="critical">Critical</option>
         </select>
 
-        <div className="flex items-center gap-2 text-sm text-gray-300">
+        <div className="flex items-center gap-2 text-sm text-slate-700">
           <span>Logic</span>
           <button
             onClick={() => setDraft({ ...draft, logic: draft.logic === 'AND' ? 'OR' : 'AND' })}
-            className="px-3 py-1 rounded border border-gray-700 bg-gray-800"
+            className="px-3 py-1 rounded border border-slate-200 bg-slate-100"
           >
             {draft.logic}
           </button>
         </div>
 
-        <label className="text-sm text-gray-300 flex items-center gap-2">
+        <label className="text-sm text-slate-700 flex items-center gap-2">
           <input
             type="checkbox"
             checked={draft.enabled}
             onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
-            className="accent-cyan-500"
+            className="accent-blue-600"
           />
           Enabled
         </label>
@@ -152,14 +152,14 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
             <select
               value={condition.field}
               onChange={(e) => updateCondition(idx, { field: e.target.value })}
-              className="col-span-3 bg-gray-800 border border-gray-700 rounded px-2 py-2 text-xs text-gray-200"
+              className="col-span-3 bg-white border border-slate-200 rounded px-2 py-2 text-xs text-slate-800"
             >
               {FIELDS.map((field) => <option key={field} value={field}>{field}</option>)}
             </select>
             <select
               value={condition.operator}
               onChange={(e) => updateCondition(idx, { operator: e.target.value })}
-              className="col-span-2 bg-gray-800 border border-gray-700 rounded px-2 py-2 text-xs text-gray-200"
+              className="col-span-2 bg-white border border-slate-200 rounded px-2 py-2 text-xs text-slate-800"
             >
               {OPERATORS.map((operator) => <option key={operator} value={operator}>{operator}</option>)}
             </select>
@@ -167,27 +167,27 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
               value={condition.value}
               onChange={(e) => updateCondition(idx, { value: e.target.value })}
               placeholder="value"
-              className="col-span-6 bg-gray-800 border border-gray-700 rounded px-2 py-2 text-xs text-gray-200"
+              className="col-span-6 bg-white border border-slate-200 rounded px-2 py-2 text-xs text-slate-800"
             />
             <button
               onClick={() => removeCondition(idx)}
-              className="col-span-1 text-xs px-2 py-2 rounded bg-red-900/40 text-red-300"
+              className="col-span-1 text-xs px-2 py-2 rounded bg-red-50 text-red-700"
             >
               ×
             </button>
           </div>
         ))}
-        <button onClick={addCondition} className="text-xs px-3 py-1.5 rounded bg-gray-800 border border-gray-700 text-gray-300">+ Add condition</button>
+        <button onClick={addCondition} className="text-xs px-3 py-1.5 rounded bg-slate-100 border border-slate-200 text-slate-700">+ Add condition</button>
       </div>
 
       <div className="flex flex-wrap gap-3">
         {ACTIONS.map((action) => (
-          <label key={action} className="text-sm text-gray-300 flex items-center gap-2">
+          <label key={action} className="text-sm text-slate-700 flex items-center gap-2">
             <input
               type="checkbox"
               checked={draft.actions.includes(action)}
               onChange={() => toggleAction(action)}
-              className="accent-cyan-500"
+              className="accent-blue-600"
             />
             {action}
           </label>
@@ -198,7 +198,7 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
         <button
           onClick={() => onSave(draft)}
           disabled={!canSave}
-          className="px-4 py-2 rounded bg-cyan-600 hover:bg-cyan-500 disabled:bg-gray-700 text-sm text-white"
+          className="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-600 text-sm text-white"
         >
           Save Rule
         </button>
@@ -206,7 +206,7 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
           <button
             onClick={runTest}
             disabled={testing}
-            className="px-4 py-2 rounded bg-gray-800 border border-gray-700 text-sm text-gray-200"
+            className="px-4 py-2 rounded bg-slate-100 border border-slate-200 text-sm text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {testing ? 'Testing…' : 'Test Rule'}
           </button>
@@ -214,8 +214,8 @@ const RuleBuilder: React.FC<RuleBuilderProps> = ({ initial, onSave, onTest }) =>
       </div>
 
       {testResult && (
-        <div className="mt-2 text-xs text-gray-300 bg-gray-800/60 border border-gray-700 rounded-lg p-3">
-          <div className="font-medium text-gray-100">Matches: {testResult.match_count}</div>
+        <div className="mt-2 text-xs text-slate-700 bg-slate-100 border border-slate-200 rounded-lg p-3">
+          <div className="font-medium text-slate-800">Matches: {testResult.match_count}</div>
           <pre className="mt-2 overflow-auto max-h-48 text-[11px]">{JSON.stringify(testResult.sample_matches.slice(0, 5), null, 2)}</pre>
         </div>
       )}

@@ -139,14 +139,14 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
   return (
     <div className={`space-y-6 ${className}`}>
       {/* Weight Sliders */}
-      <div className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-5">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Sliders size={18} className="text-cyan-400" />
-            <h3 className="text-lg font-semibold text-gray-100">Scoring Weights</h3>
+            <Sliders size={18} className="text-blue-700" />
+            <h3 className="text-lg font-semibold text-slate-800">Scoring Weights</h3>
           </div>
           <span className={`text-xs px-2 py-1 rounded ${
-            Math.abs(weightSum - 1.0) < 0.01 ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'
+            Math.abs(weightSum - 1.0) < 0.01 ? 'bg-green-500/20 text-green-800' : 'bg-yellow-500/20 text-yellow-800'
           }`}>
             Sum: {(weightSum * 100).toFixed(0)}% {Math.abs(weightSum - 1.0) >= 0.01 && '(will normalize)'}
           </span>
@@ -156,11 +156,11 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
           {WEIGHT_CONFIG.map(({ key, label, icon: Icon, color }) => (
             <div key={key} className="space-y-1">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-gray-300">
+                <div className="flex items-center gap-2 text-sm text-slate-700">
                   <Icon size={14} />
                   {label}
                 </div>
-                <span className="text-sm font-mono text-gray-400">
+                <span className="text-sm font-mono text-slate-600">
                   {(weights[key] * 100).toFixed(0)}%
                 </span>
               </div>
@@ -170,9 +170,9 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
                 max={100}
                 value={Math.round(weights[key] * 100)}
                 onChange={e => handleWeightChange(key, Number(e.target.value) / 100)}
-                className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-gray-700"
+                className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-slate-200"
                 style={{
-                  accentColor: color === 'cyan' ? '#06b6d4' : color === 'blue' ? '#3b82f6' : color === 'orange' ? '#f97316' : '#a855f7',
+                  accentColor: color === 'cyan' ? '#0891b2' : color === 'blue' ? '#3b82f6' : color === 'orange' ? '#f97316' : '#a855f7',
                 }}
               />
             </div>
@@ -180,10 +180,10 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
         </div>
 
         {/* Weight Distribution Bar */}
-        <div className="mt-4 h-3 rounded-full overflow-hidden flex bg-gray-800">
+        <div className="mt-4 h-3 rounded-full overflow-hidden flex bg-slate-100">
           {WEIGHT_CONFIG.map(({ key, color }) => {
             const pct = weightSum > 0 ? (weights[key] / weightSum) * 100 : 25;
-            const bgColor = color === 'cyan' ? 'bg-cyan-500' : color === 'blue' ? 'bg-blue-500' : color === 'orange' ? 'bg-orange-500' : 'bg-purple-500';
+            const bgColor = color === 'cyan' ? 'bg-cyan-600' : color === 'blue' ? 'bg-blue-500' : color === 'orange' ? 'bg-orange-500' : 'bg-purple-500';
             return (
               <div
                 key={key}
@@ -200,14 +200,14 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
           <button
             onClick={handleApply}
             disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-500 disabled:bg-gray-700 text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-600 text-white text-sm font-medium rounded-lg transition-colors"
           >
             <RefreshCw size={14} className={saving ? 'animate-spin' : ''} />
             {saving ? 'Applying...' : 'Apply & Recalculate'}
           </button>
           <button
             onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm rounded-lg transition-colors"
           >
             <RotateCcw size={14} />
             Reset
@@ -217,12 +217,12 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
 
       {/* Preview Table */}
       {preview.length > 0 && (
-        <div className="bg-gray-900/50 border border-gray-700/50 rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-gray-300 mb-3">Top 10 Threats (Before → After)</h3>
+        <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
+          <h3 className="text-sm font-semibold text-slate-700 mb-3">Top 10 Threats (Before → After)</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-gray-500 border-b border-gray-700/50">
+                <tr className="text-xs text-slate-500 border-b border-slate-200">
                   <th className="text-left py-2 px-2">Host</th>
                   <th className="text-right py-2 px-2">Original</th>
                   <th className="text-right py-2 px-2">Weighted</th>
@@ -232,21 +232,21 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
               </thead>
               <tbody>
                 {preview.map(t => (
-                  <tr key={t.ip} className="border-b border-gray-800/50 hover:bg-gray-800/30">
-                    <td className="py-1.5 px-2 font-mono text-xs text-gray-300">{t.ip}</td>
-                    <td className="py-1.5 px-2 text-right text-gray-400">{(t.original_score * 100).toFixed(0)}</td>
-                    <td className="py-1.5 px-2 text-right text-gray-200 font-medium">{(t.weighted_score * 100).toFixed(0)}</td>
+                  <tr key={t.ip} className="border-b border-slate-200 hover:bg-slate-50">
+                    <td className="py-1.5 px-2 font-mono text-xs text-slate-700">{t.ip}</td>
+                    <td className="py-1.5 px-2 text-right text-slate-600">{(t.original_score * 100).toFixed(0)}</td>
+                    <td className="py-1.5 px-2 text-right text-slate-800 font-medium">{(t.weighted_score * 100).toFixed(0)}</td>
                     <td className={`py-1.5 px-2 text-right font-medium ${
-                      t.delta > 0 ? 'text-red-400' : t.delta < 0 ? 'text-green-400' : 'text-gray-500'
+                      t.delta > 0 ? 'text-red-700' : t.delta < 0 ? 'text-green-700' : 'text-slate-500'
                     }`}>
                       {t.delta > 0 ? '+' : ''}{(t.delta * 100).toFixed(0)}
                     </td>
                     <td className="py-1.5 px-2">
                       <span className={`text-xs px-2 py-0.5 rounded ${
-                        t.threat_level === 'critical' ? 'bg-red-500/20 text-red-400' :
-                        t.threat_level === 'high' ? 'bg-orange-500/20 text-orange-400' :
-                        t.threat_level === 'medium' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-gray-500/20 text-gray-400'
+                        t.threat_level === 'critical' ? 'bg-red-500/20 text-red-700' :
+                        t.threat_level === 'high' ? 'bg-orange-500/20 text-orange-800' :
+                        t.threat_level === 'medium' ? 'bg-yellow-500/20 text-yellow-800' :
+                        'bg-slate-100 text-slate-600'
                       }`}>
                         {t.threat_level}
                       </span>

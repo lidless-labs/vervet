@@ -11,13 +11,13 @@ const HexViewer: React.FC<{ preview: string }> = ({ preview }) => {
           <button
             key={m}
             onClick={() => setMode(m)}
-            className={`px-2 py-1 rounded border ${mode === m ? 'border-cyan-500 text-cyan-300' : 'border-gray-700 text-gray-400'}`}
+            className={`px-2 py-1 rounded border ${mode === m ? 'border-blue-500 text-blue-700' : 'border-slate-200 text-slate-600'}`}
           >
             {m}
           </button>
         ))}
       </div>
-      <pre className="bg-gray-900/60 border border-gray-800 rounded p-3 text-[11px] text-gray-300 font-mono overflow-x-auto max-h-64">
+      <pre className="bg-slate-900 border border-slate-800 rounded p-3 text-[11px] text-slate-200 font-mono overflow-x-auto max-h-64">
         {lines.map((line, i) => {
           const parts = line.split('  ');
           if (mode === 'combined') return <div key={i}>{line}</div>;

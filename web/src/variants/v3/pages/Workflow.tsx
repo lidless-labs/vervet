@@ -8,8 +8,8 @@ const Workflow: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-semibold text-gray-100">PCAP Analysis Workflow</h2>
-        <p className="text-gray-500 text-sm mt-1">
+        <h2 className="text-xl font-semibold text-slate-800">PCAP Analysis Workflow</h2>
+        <p className="text-slate-500 text-sm mt-1">
           Upload a PCAP file to run the full analysis pipeline: Zeek, Suricata, threat scoring, and more.
         </p>
       </div>

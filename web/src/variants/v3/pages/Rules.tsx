@@ -23,10 +23,10 @@ const templates: RuleDraft[] = [
 ];
 
 const severityClass: Record<RuleItem['severity'], string> = {
-  low: 'bg-green-500/20 text-green-300',
-  medium: 'bg-yellow-500/20 text-yellow-300',
-  high: 'bg-orange-500/20 text-orange-300',
-  critical: 'bg-red-500/20 text-red-300',
+  low: 'bg-green-500/20 text-green-800',
+  medium: 'bg-yellow-500/20 text-yellow-800',
+  high: 'bg-orange-500/20 text-orange-800',
+  critical: 'bg-red-500/20 text-red-700',
 };
 
 const Rules: React.FC = () => {
@@ -88,17 +88,17 @@ const Rules: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-100">Rules</h1>
-        <p className="text-sm text-gray-500 mt-1">Custom detection rules and Sigma imports</p>
+        <h1 className="text-2xl font-bold text-slate-800">Rules</h1>
+        <p className="text-sm text-slate-500 mt-1">Custom detection rules and Sigma imports</p>
       </div>
 
-      <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5">
         <div className="flex items-center gap-2 mb-3">
-          <span className="text-sm text-gray-300">Template</span>
+          <span className="text-sm text-slate-700">Template</span>
           <select
             value={selectedTemplate}
             onChange={(e) => setSelectedTemplate(Number(e.target.value))}
-            className="bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-200"
+            className="bg-slate-100 border border-slate-200 rounded px-2 py-1.5 text-sm text-slate-800"
           >
             {templates.map((tpl, idx) => <option key={tpl.name} value={idx}>{tpl.name}</option>)}
           </select>
@@ -108,10 +108,10 @@ const Rules: React.FC = () => {
 
       <SigmaImport onImported={fetchRules} />
 
-      <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-5 overflow-x-auto">
+      <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-5 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-xs text-gray-500 border-b border-gray-700">
+            <tr className="text-xs text-slate-500 border-b border-slate-200">
               <th className="text-left py-2">Name</th>
               <th className="text-left py-2">Severity</th>
               <th className="text-left py-2">Enabled</th>
@@ -121,23 +121,23 @@ const Rules: React.FC = () => {
           </thead>
           <tbody>
             {rules.map((rule) => (
-              <tr key={rule.id} className="border-b border-gray-800/60">
-                <td className="py-2 text-gray-200">
+              <tr key={rule.id} className="border-b border-slate-200">
+                <td className="py-2 text-slate-800">
                   {rule.name}
                   {rule.source?.startsWith('sigma') && (
-                    <span className="ml-2 text-[10px] uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">Sigma</span>
+                    <span className="ml-2 text-[10px] uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-700">Sigma</span>
                   )}
                 </td>
                 <td className="py-2">
                   <span className={`text-xs px-2 py-0.5 rounded ${severityClass[rule.severity]}`}>{rule.severity}</span>
                 </td>
                 <td className="py-2">
-                  <input type="checkbox" checked={rule.enabled} onChange={() => toggleEnabled(rule)} className="accent-cyan-500" />
+                  <input type="checkbox" checked={rule.enabled} onChange={() => toggleEnabled(rule)} className="accent-blue-600" />
                 </td>
-                <td className="py-2 text-gray-400">{rule.hit_count}</td>
+                <td className="py-2 text-slate-600">{rule.hit_count}</td>
                 <td className="py-2 space-x-2">
-                  <button onClick={() => runTest(rule.id)} className="text-xs px-2 py-1 rounded bg-gray-800 border border-gray-700 text-gray-300">Test</button>
-                  <button onClick={() => deleteRule(rule.id)} className="text-xs px-2 py-1 rounded bg-red-900/40 text-red-300">Delete</button>
+                  <button onClick={() => runTest(rule.id)} className="text-xs px-2 py-1 rounded bg-slate-100 border border-slate-200 text-slate-700">Test</button>
+                  <button onClick={() => deleteRule(rule.id)} className="text-xs px-2 py-1 rounded bg-red-50 text-red-700">Delete</button>
                 </td>
               </tr>
             ))}

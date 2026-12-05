@@ -103,12 +103,12 @@ const PcapUpload: React.FC<PcapUploadProps> = ({ onComplete }) => {
   }[state];
 
   return (
-    <div className="rounded-lg border border-gray-700 bg-surface/40 p-4">
-      <h3 className="text-sm font-semibold text-gray-200 mb-3">PCAP Upload</h3>
+    <div className="rounded-lg border border-slate-200 bg-white shadow-sm p-4">
+      <h3 className="text-sm font-semibold text-slate-800 mb-3">PCAP Upload</h3>
 
       <div
         className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-          dragActive ? 'border-accent-cyan bg-accent-cyan/5' : 'border-gray-600'
+          dragActive ? 'border-blue-500 bg-blue-500/5' : 'border-slate-300'
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -117,13 +117,13 @@ const PcapUpload: React.FC<PcapUploadProps> = ({ onComplete }) => {
         onDragLeave={() => setDragActive(false)}
         onDrop={onDrop}
       >
-        <p className="text-sm text-gray-300">{statusLabel}</p>
-        <p className="text-xs text-gray-500 mt-1">Accepted formats: .pcap, .pcapng (max 100MB)</p>
+        <p className="text-sm text-slate-700">{statusLabel}</p>
+        <p className="text-xs text-slate-500 mt-1">Accepted formats: .pcap, .pcapng (max 100MB)</p>
 
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="mt-3 px-3 py-1.5 text-xs rounded border border-gray-600 hover:border-accent-cyan text-gray-200"
+          className="mt-3 px-3 py-1.5 text-xs rounded border border-slate-200 hover:border-blue-500 text-slate-800"
         >
           Browse Files
         </button>
@@ -139,21 +139,21 @@ const PcapUpload: React.FC<PcapUploadProps> = ({ onComplete }) => {
         />
 
         {state === 'uploading' && (
-          <div className="mt-4 h-2 w-full max-w-md mx-auto bg-gray-800 rounded overflow-hidden">
-            <div className="h-full bg-accent-cyan transition-all" style={{ width: `${progress}%` }} />
+          <div className="mt-4 h-2 w-full max-w-md mx-auto bg-slate-100 rounded overflow-hidden">
+            <div className="h-full bg-blue-500 transition-all" style={{ width: `${progress}%` }} />
           </div>
         )}
       </div>
 
-      {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-xs text-red-700">{error}</p>}
 
       {stats && (
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-          <div className="p-2 rounded bg-background border border-gray-700">Connections: {stats.connections}</div>
-          <div className="p-2 rounded bg-background border border-gray-700">DNS Queries: {stats.dns_queries}</div>
-          <div className="p-2 rounded bg-background border border-gray-700">Alerts: {stats.alerts}</div>
-          <div className="p-2 rounded bg-background border border-gray-700">Records: {stats.record_count}</div>
-          <div className="col-span-2 md:col-span-4 p-2 rounded bg-background border border-gray-700">
+          <div className="p-2 rounded bg-slate-50 border border-slate-200">Connections: {stats.connections}</div>
+          <div className="p-2 rounded bg-slate-50 border border-slate-200">DNS Queries: {stats.dns_queries}</div>
+          <div className="p-2 rounded bg-slate-50 border border-slate-200">Alerts: {stats.alerts}</div>
+          <div className="p-2 rounded bg-slate-50 border border-slate-200">Records: {stats.record_count}</div>
+          <div className="col-span-2 md:col-span-4 p-2 rounded bg-slate-50 border border-slate-200">
             Time Range: {stats.time_range[0] || 'n/a'} → {stats.time_range[1] || 'n/a'}
           </div>
         </div>
