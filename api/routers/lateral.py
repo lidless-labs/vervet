@@ -18,7 +18,7 @@ async def lateral_stats():
 
 
 @router.post("/analyze")
-async def analyze():
+def analyze():
     detections = lateral_detector.analyze([
         {
             "src_ip": conn.src_ip,

@@ -221,31 +221,36 @@ class LogStore:
         }
 
     def _add_connection(self, conn: Connection):
-        """Add connection to store and update indices."""
+        """Append one connection to the published dataset.
+
+        Appending in place is safe for readers holding a snapshot: existing
+        indices stay valid. Full reloads go through _publish_logs instead.
+        """
         with self._data_lock:
             index = len(self.connections)
-            src_indices = self._src_ip_index.get(conn.src_ip, [])
-            dst_indices = self._dst_ip_index.get(conn.dst_ip, [])
+            self.connections.append(conn)
+            self._src_ip_index.setdefault(conn.src_ip, []).append(index)
+            self._dst_ip_index.setdefault(conn.dst_ip, []).append(index)
             self._update_time_range(conn.timestamp)
-            self.connections = [*self.connections, conn]
-            self._src_ip_index = {**self._src_ip_index, conn.src_ip: [*src_indices, index]}
-            self._dst_ip_index = {**self._dst_ip_index, conn.dst_ip: [*dst_indices, index]}
+            self.total_records += 1
             self._generation += 1
             self._threat_analysis = None
 
     def _add_dns_query(self, query: DnsQuery):
-        """Add DNS query to store."""
+        """Append one DNS query to the published dataset."""
         with self._data_lock:
+            self.dns_queries.append(query)
             self._update_time_range(query.timestamp)
-            self.dns_queries = [*self.dns_queries, query]
+            self.total_records += 1
             self._generation += 1
             self._threat_analysis = None
 
     def _add_alert(self, alert: Alert):
-        """Add alert to store."""
+        """Append one alert to the published dataset."""
         with self._data_lock:
+            self.alerts.append(alert)
             self._update_time_range(alert.timestamp)
-            self.alerts = [*self.alerts, alert]
+            self.total_records += 1
             self._generation += 1
             self._threat_analysis = None
 

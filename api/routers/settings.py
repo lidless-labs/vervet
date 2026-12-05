@@ -14,6 +14,9 @@ from api.dependencies.auth import api_key_auth
 from api.config import settings as runtime_settings
 from api.services.log_store import log_store
 from api.services.demo_data import DemoDataService
+from api.services.http_analyzer import http_analyzer
+from api.services.lateral_movement import lateral_detector
+from api.services.tls_analyzer import tls_analyzer
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -149,4 +152,8 @@ async def set_data_mode(payload: dict, _: Annotated[str, Depends(api_key_auth)] 
         return {"status": "ok", "demo_mode": True, "stats": stats}
 
     log_store.clear()
+    # Drop cached demo results so GET endpoints do not serve them in live mode.
+    http_analyzer.sessions = []
+    tls_analyzer.sessions = []
+    lateral_detector.detections = []
     return {"status": "ok", "demo_mode": False}

@@ -396,5 +396,34 @@ def test_directory_reload_publishes_only_complete_dataset(monkeypatch, tmp_path)
     assert store.generation == generation + 1
 
 
+def test_live_appends_update_index_and_record_count():
+    from api.services.log_store import LogStore
+
+    def conn(uid, src):
+        return normalize_zeek_conn(ConnLog.model_validate({
+            "ts": 1704000000,
+            "uid": uid,
+            "id_orig_h": src,
+            "id_orig_p": 12345,
+            "id_resp_h": "192.0.2.20",
+            "id_resp_p": 443,
+            "proto": "tcp",
+        }))
+
+    store = LogStore()
+    store.replace_logs([conn("a-0", "192.0.2.10")], [], [])
+    published = store.connections
+    generation = store.generation
+
+    store._add_connection(conn("live-0", "192.0.2.10"))
+    store._add_connection(conn("live-1", "192.0.2.11"))
+
+    # Appends extend the published list in place instead of copying it per record.
+    assert store.connections is published
+    assert [c.uid for c in store.get_connections(src_ip="192.0.2.10")] == ["a-0", "live-0"]
+    assert [c.uid for c in store.get_connections(src_ip="192.0.2.11")] == ["live-1"]
+    assert store.total_records == 3
+    assert store.generation == generation + 2
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
