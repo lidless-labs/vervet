@@ -9,7 +9,7 @@ All notable changes to Vervet are documented here. This project adheres to
 
 - Pin GitHub Actions to release commit SHAs and limit CI tokens to read access
   for repository contents. Schedule weekly Dependabot updates for Python, npm,
-  and GitHub Actions, with minor and patch updates grouped by ecosystem.
+  GitHub Actions, and Docker base images, with minor and patch updates grouped by ecosystem.
   Fail frontend CI on high or critical npm advisories in production
   dependencies.
 - Update frontend dependencies to address npm advisories, including a move to
