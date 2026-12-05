@@ -1,0 +1,41 @@
+# Vervet
+
+> Vervet is an Apache-2.0 network threat hunting workbench for Zeek and Suricata logs. It detects beaconing, DNS tunneling and lateral movement, then ranks hosts with explainable risk scores and MITRE ATT&CK evidence chains.
+
+Run the bundled demo on Linux or macOS with Docker Compose.
+
+```sh
+git clone https://github.com/lidless-labs/vervet.git
+cd vervet
+docker compose up -d --build
+```
+
+Open port 8000 on the loopback address to view the demo data. To load archived logs, use the read-only directory mount and ingestion steps in the repository quickstart.
+
+**How does Vervet hunt threats in Zeek and Suricata logs?**
+
+Vervet correlates Zeek connection and DNS logs with Suricata EVE JSON events. It flags patterns such as periodic beaconing, DNS tunneling and lateral movement, then ranks hosts by risk.
+
+**Can Vervet analyze archived network logs offline?**
+
+Yes. Vervet can analyze archived logs locally from a read-only directory after installation. Analysis uses existing logs and can run with external integrations disabled.
+
+**How does Vervet map findings to MITRE ATT&CK?**
+
+Vervet lists the detections that contributed to each host's risk score and maps applicable findings to ATT&CK technique IDs. A DNS tunneling finding can map to T1071.004 (DNS).
+
+**How does Vervet differ from RITA and Arkime?**
+
+Vervet combines Zeek and Suricata findings into per-host risk scores with evidence chains. RITA focuses on command-and-control detection in Zeek logs. Arkime indexes network sessions and can store full packet captures.
+
+## Project resources
+
+- [Vervet on GitHub](https://github.com/lidless-labs/vervet): Source code, issues and Apache-2.0 license.
+- [Install and run](https://github.com/lidless-labs/vervet#install-and-run): Docker Compose and source setup, plus instructions for ingesting your own logs.
+- [Lidless Labs](https://lidless.dev): Project hub.
+
+## Optional
+
+- [Vervet demo](https://demo.vervet.dev/): Workbench with bundled example data.
+- [RITA](https://www.activecountermeasures.com/free-tools/rita/): Zeek-based command-and-control detection.
+- [Arkime](https://arkime.com/): Network session search and full packet capture.

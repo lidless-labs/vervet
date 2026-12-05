@@ -3,6 +3,18 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "keywords": [
+    "zeek",
+    "suricata",
+    "threat-hunting",
+    "network-security",
+    "mitre-attack",
+    "blue-team",
+    "ids",
+    "nsm",
+    "mcp-server",
+    "lidless-labs"
+  ],
   "scripts": {
     "dev": "vite --config web/vite.config.ts",
     "build": "tsc --noEmit -p web/tsconfig.json && vite build --config web/vite.config.ts",
