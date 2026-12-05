@@ -2,8 +2,11 @@
 In-memory log store service for Vervet.
 Provides efficient querying and filtering of parsed network logs.
 """
+from __future__ import annotations
+
 from pathlib import Path
-from typing import Optional, Union
+from threading import RLock
+from typing import TYPE_CHECKING, Optional, Union
 from datetime import datetime
 from collections import defaultdict
 import logging
@@ -22,6 +25,9 @@ from api.parsers.unified import (
 )
 from api.models.suricata import SuricataAlert, SuricataFlow, SuricataDns
 
+if TYPE_CHECKING:
+    from api.services.unified_threat_engine import HostThreatProfile
+
 logger = logging.getLogger(__name__)
 
 
@@ -37,6 +43,10 @@ class LogStore:
         self.dns_queries: list[DnsQuery] = []
         self.alerts: list[Alert] = []
 
+        self._data_lock = RLock()
+        self._generation = 0
+        self._threat_analysis: tuple[int, dict[str, HostThreatProfile]] | None = None
+
         # Metadata
         self.file_count = 0
         self.total_records = 0
@@ -47,20 +57,28 @@ class LogStore:
         self._src_ip_index: dict[str, list[int]] = defaultdict(list)
         self._dst_ip_index: dict[str, list[int]] = defaultdict(list)
 
+    @property
+    def generation(self) -> int:
+        """Version of the records used for analysis."""
+        return self._generation
+
     def clear(self):
         """Clear all stored logs."""
-        self.connections.clear()
-        self.dns_queries.clear()
-        self.alerts.clear()
-        self._src_ip_index.clear()
-        self._dst_ip_index.clear()
+        with self._data_lock:
+            self._generation += 1
+            self._threat_analysis = None
+            self.connections.clear()
+            self.dns_queries.clear()
+            self.alerts.clear()
+            self._src_ip_index.clear()
+            self._dst_ip_index.clear()
 
-        self.file_count = 0
-        self.total_records = 0
-        self.min_timestamp = None
-        self.max_timestamp = None
+            self.file_count = 0
+            self.total_records = 0
+            self.min_timestamp = None
+            self.max_timestamp = None
 
-        logger.info("Log store cleared")
+            logger.info("Log store cleared")
 
     def load_directory(self, directory_path: Union[str, Path]) -> dict:
         """
@@ -77,8 +95,25 @@ class LogStore:
             - unique_src_ips: Number of unique source IPs
             - unique_dst_ips: Number of unique destination IPs
         """
-        directory_path = Path(directory_path)
+        with self._data_lock:
+            return self._load_directory(Path(directory_path))
 
+    def replace_logs(
+        self, connections: list[Connection], dns_queries: list[DnsQuery], alerts: list[Alert]
+    ) -> None:
+        """Replace stored records with a single parsed file."""
+        with self._data_lock:
+            self.clear()
+            for conn in connections:
+                self._add_connection(conn)
+            for query in dns_queries:
+                self._add_dns_query(query)
+            for alert in alerts:
+                self._add_alert(alert)
+            self.file_count = 1
+            self.total_records = len(connections) + len(dns_queries) + len(alerts)
+
+    def _load_directory(self, directory_path: Path) -> dict:
         if not directory_path.exists():
             raise FileNotFoundError(f"Directory not found: {directory_path}")
 
@@ -176,25 +211,31 @@ class LogStore:
 
     def _add_connection(self, conn: Connection):
         """Add connection to store and update indices."""
-        idx = len(self.connections)
-        self.connections.append(conn)
+        with self._data_lock:
+            self._generation += 1
+            idx = len(self.connections)
+            self.connections.append(conn)
 
-        # Update IP indices
-        self._src_ip_index[conn.src_ip].append(idx)
-        self._dst_ip_index[conn.dst_ip].append(idx)
+            # Update IP indices
+            self._src_ip_index[conn.src_ip].append(idx)
+            self._dst_ip_index[conn.dst_ip].append(idx)
 
-        # Update timestamp range
-        self._update_time_range(conn.timestamp)
+            # Update timestamp range
+            self._update_time_range(conn.timestamp)
 
     def _add_dns_query(self, query: DnsQuery):
         """Add DNS query to store."""
-        self.dns_queries.append(query)
-        self._update_time_range(query.timestamp)
+        with self._data_lock:
+            self._generation += 1
+            self.dns_queries.append(query)
+            self._update_time_range(query.timestamp)
 
     def _add_alert(self, alert: Alert):
         """Add alert to store."""
-        self.alerts.append(alert)
-        self._update_time_range(alert.timestamp)
+        with self._data_lock:
+            self._generation += 1
+            self.alerts.append(alert)
+            self._update_time_range(alert.timestamp)
 
     def _update_time_range(self, timestamp: datetime):
         """Update min/max timestamp range."""

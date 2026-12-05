@@ -18,6 +18,7 @@ Provides:
 from typing import List, Dict, Set, Optional
 from dataclasses import dataclass, field
 from collections import defaultdict
+from copy import deepcopy
 
 from api.models.threat import ThreatLevel, ThreatIndicator, IndicatorType, MitreMapping
 from api.models.beacon import BeaconResult
@@ -211,6 +212,17 @@ class UnifiedThreatEngine:
         Returns:
             Dict mapping IP addresses to HostThreatProfile
         """
+        store = self.log_store
+        with store._data_lock:
+            cached = store._threat_analysis
+            if cached is None or cached[0] != store.generation:
+                cached = (store.generation, self._analyze_all())
+                store._threat_analysis = cached
+
+        # Callers may edit profiles and nested evidence without affecting the cache.
+        return deepcopy(cached[1])
+
+    def _analyze_all(self) -> Dict[str, HostThreatProfile]:
         # Run all analyzers
         self._run_all_analyzers()
 
