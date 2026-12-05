@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS frontend
+FROM node:26-bookworm-slim AS frontend
 WORKDIR /build
 ENV NODE_OPTIONS=--max-old-space-size=2048
 COPY package*.json tailwind.config.* ./
