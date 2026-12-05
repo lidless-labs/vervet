@@ -60,6 +60,8 @@ All notable changes to Vervet are documented here. This project adheres to
   on loaded data. Session reconstruction now reads datetime timestamps, the
   DnsQuery `qtype` field, and top-level alert signature, severity, and category.
 - IOC export no longer fails when a DNS threat has no domain.
+- Scoring recalculation no longer returns HTTP 500 when a host has a beacon or
+  DNS threat. It now reads `beacon_score` and the per-type DNS score fields.
 - The Sessions, IOC export, scoring tuner, PCAP upload, and threat narrative
   components call `/api/v1` routes. They previously called unversioned paths,
   received the web app's HTML, and showed empty results.

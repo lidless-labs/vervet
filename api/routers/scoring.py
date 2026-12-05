@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from api.dependencies.auth import api_key_auth
 
 from api.services.log_store import log_store as _log_store
-from api.services.unified_threat_engine import UnifiedThreatEngine
+from api.services.unified_threat_engine import UnifiedThreatEngine, _get_score
 
 router = APIRouter()
 
@@ -109,8 +109,8 @@ async def recalculate_scores(_: Annotated[str, Depends(api_key_auth)] = ""):
 
         # Recalculate with custom weights
         component_scores = {
-            "beacon": max((b.score / 100.0 for b in profile.beacons), default=0.0),
-            "dns_threat": max((t["data"].score / 100.0 for t in profile.dns_threats), default=0.0),
+            "beacon": max((b.beacon_score / 100.0 for b in profile.beacons), default=0.0),
+            "dns_threat": max((_get_score(t["data"]) / 100.0 for t in profile.dns_threats), default=0.0),
             "ids_alert": max((a.score / 100.0 for a in profile.alerts), default=0.0),
             "long_connection": max((connection.score / 100.0 for connection in profile.long_connections), default=0.0),
         }
