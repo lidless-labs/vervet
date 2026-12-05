@@ -1,8 +1,14 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Resolve content globs from this file so the build works from any directory.
+const here = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
+    path.join(here, 'index.html'),
+    path.join(here, 'src/**/*.{js,ts,jsx,tsx}'),
   ],
   theme: {
     extend: {
