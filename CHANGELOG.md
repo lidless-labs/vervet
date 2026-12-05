@@ -49,6 +49,16 @@ All notable changes to Vervet are documented here. This project adheres to
 - Updated framework defaults enforce multipart field-size and header bounds.
   Oversized parts return a 400 response on upload routes.
 
+### Performance
+
+- Stream TShark output in a worker thread during PCAP ingest. On a synthetic
+  55.6 MiB UDP capture with 40,000 packets, median ingest time fell from 7.960 s
+  to 0.952 s and median peak API RSS fell from 1,446.2 MiB to 171.1 MiB.
+  Median concurrent `/health` latency fell from 7,763.65 ms to 1.18 ms.
+- Cache threat profiles per log-store generation. With 200,000 connections,
+  median repeat latency fell from 255.24 ms to 11.53 ms for the threats endpoint
+  and from 256.89 ms to 9.65 ms for scoring recalculation.
+
 ### Added
 - A strict `pip-audit` CI job checks both Python requirement files. No
   advisories are ignored.

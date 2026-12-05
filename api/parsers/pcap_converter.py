@@ -1,14 +1,86 @@
-"""Convert tshark JSON packet output into unified Vervet models."""
+"""Convert tshark packet output into unified Vervet models."""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timezone
+import re
 from typing import Any
 
 from api.parsers.unified import Connection, DnsQuery, Alert
 
 
 SOURCE = "pcap"
+
+# Only these Ethernet stacks have an unambiguous flat representation. Layers
+# embedded in an ICMP error or a tunnel can have fields but no top-level object.
+_SIMPLE_STACK = re.compile(r"eth:ethertype:(?:ip|ipv6)(?::(?:tcp|udp|icmp|icmpv6))?(?::data)?")
+_FIELD_GROUPS = (
+    ("frame", ("frame.number", "frame.time_epoch", "frame.len", "frame.protocols")),
+    ("ip", ("ip.src", "ip.dst", "ip.proto")),
+    ("ipv6", ("ipv6.src", "ipv6.dst")),
+    ("tcp", ("tcp.srcport", "tcp.dstport", "tcp.flags.str")),
+    ("udp", ("udp.srcport", "udp.dstport")),
+    ("icmp", ("icmp",)),
+    ("dns", ("dns", "dns.qry.name", "dns.qry.type", "dns.flags.rcode", "dns.a", "dns.aaaa")),
+)
+TSHARK_FIELDS = tuple(name for _, fields in _FIELD_GROUPS for name in fields)
+
+
+class PacketTreeRequired(Exception):
+    """The flat output cannot reproduce the legacy JSON layer structure."""
+
+
+def _field_packets(lines: Iterable[str]) -> Iterator[dict]:
+    for line in lines:
+        values = line.rstrip("\n\r").split("\t")
+        if len(values) != len(TSHARK_FIELDS):
+            raise PacketTreeRequired
+        fields = dict(zip(TSHARK_FIELDS, values))
+        if (
+            not _SIMPLE_STACK.fullmatch(fields["frame.protocols"])
+            or fields["tcp.flags.str"]
+            or any(fields[name] for name in _FIELD_GROUPS[-1][1])
+            or any("," in value for value in values)
+        ):
+            # TShark includes nested fields in -T fields. In particular, the
+            # JSON converter reads only direct TCP and DNS children.
+            raise PacketTreeRequired
+
+        layers = {}
+        for layer, names in _FIELD_GROUPS:
+            data = {name: fields[name] for name in names if fields[name]}
+            if data:
+                layers[layer] = data
+        yield {"_source": {"layers": layers}}
+
+
+def convert_tshark_fields(lines: Iterable[str]) -> tuple[list[Connection], list[DnsQuery], list[Alert]]:
+    """Convert flat TShark rows, requesting tree output for ambiguous packets."""
+    return convert_tshark_json(_field_packets(lines))
+
+
+def _json_packets(lines: Iterable[str]) -> Iterator[dict]:
+    # TShark's pretty-printer indents every packet at two spaces and its
+    # descendants further. Only the packet closing brace uses this indent.
+    packet = []
+    for line in lines:
+        if not packet and line.strip() in {"[", "]", ""}:
+            continue
+        if line.rstrip() in {"  },", "  }"}:
+            packet.append("}")
+            yield json.loads("".join(packet))
+            packet.clear()
+        else:
+            packet.append(line)
+    if packet:
+        raise json.JSONDecodeError("Incomplete tshark packet", "".join(packet), 0)
+
+
+def convert_tshark_json_lines(lines: Iterable[str]) -> tuple[list[Connection], list[DnsQuery], list[Alert]]:
+    """Convert a TShark JSON array incrementally, one packet at a time."""
+    return convert_tshark_json(_json_packets(lines))
 
 
 def _first(value: Any) -> Any:
@@ -41,7 +113,7 @@ def _to_timestamp(frame_layer: dict[str, Any]) -> datetime | None:
 
 
 def convert_tshark_json(
-    tshark_output: list[dict],
+    tshark_output: Iterable[dict],
 ) -> tuple[list[Connection], list[DnsQuery], list[Alert]]:
     """Map tshark packets into Connection/DnsQuery/Alert models.
 

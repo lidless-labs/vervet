@@ -499,3 +499,80 @@ class TestUnifiedThreatEngine:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_analysis_cache_is_shared_and_defends_against_result_mutation(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    store = create_test_log_store()
+    calls = 0
+    analyze = UnifiedThreatEngine._run_all_analyzers
+    start = Barrier(4)
+
+    def count(engine):
+        nonlocal calls
+        calls += 1
+        analyze(engine)
+
+    def request_profiles():
+        engine = UnifiedThreatEngine(store)
+        start.wait(timeout=5)
+        return engine.analyze_all()
+
+    monkeypatch.setattr(UnifiedThreatEngine, "_run_all_analyzers", count)
+    with ThreadPoolExecutor(max_workers=4) as requests:
+        pending = [requests.submit(request_profiles) for _ in range(4)]
+        results = [request.result(timeout=10) for request in pending]
+
+    assert calls == 1
+    assert all(result == results[0] for result in results)
+    profiles = results.pop()
+    profile = next(iter(profiles.values()))
+    profile.all_reasons.append("caller mutation")
+    profiles.pop(profile.ip)
+    assert UnifiedThreatEngine(store).analyze_all() == results[0]
+    assert UnifiedThreatEngine(LogStore()).analyze_all() == {}
+    assert calls == 2
+
+
+def test_analysis_cache_invalidates_on_store_mutations_and_reload(monkeypatch, tmp_path):
+    calls = 0
+    analyze = UnifiedThreatEngine._run_all_analyzers
+
+    def count(engine):
+        nonlocal calls
+        calls += 1
+        analyze(engine)
+
+    monkeypatch.setattr(UnifiedThreatEngine, "_run_all_analyzers", count)
+    store = create_test_log_store()
+    engine = UnifiedThreatEngine(store)
+    assert engine.analyze_all()
+
+    for add, record in [
+        (store._add_connection, store.connections[0]),
+        (store._add_dns_query, store.dns_queries[0]),
+        (store._add_alert, store.alerts[0]),
+    ]:
+        previous = store.generation
+        add(record)
+        assert store.generation > previous
+        assert engine.analyze_all()
+    assert calls == 4
+
+    store.clear()
+    assert engine.analyze_all() == {}
+    assert calls == 5
+
+    (tmp_path / "conn.log.json").write_text(
+        '{"ts":1704000000,"uid":"reload","id.orig_h":"192.0.2.20","id.orig_p":12345,'
+        '"id.resp_h":"1.2.3.4","id.resp_p":8080,"proto":"tcp","service":"http","duration":7200,'
+        '"orig_bytes":52428800,"resp_bytes":1024}\n',
+        encoding="utf-8",
+    )
+    previous = store.generation
+    store.load_directory(tmp_path)
+    assert store.generation > previous
+    assert set(engine.analyze_all()) == {"192.0.2.20"}
+    assert calls == 6
