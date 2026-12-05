@@ -1,6 +1,8 @@
 """Lateral movement detection router."""
 from fastapi import APIRouter
-from api.services.lateral_movement import lateral_detector
+from api.config import settings
+from api.services.lateral_movement import LATERAL_PORTS, lateral_detector
+from api.services.log_store import log_store
 
 router = APIRouter(prefix="/api/v1/lateral", tags=["lateral"])
 
@@ -16,6 +18,19 @@ async def lateral_stats():
 
 
 @router.post("/analyze")
-async def analyze():
-    lateral_detector.generate_demo_data()
-    return {"status": "ok", "count": len(lateral_detector.detections)}
+def analyze():
+    # Only lateral-service ports can produce a detection, so filter before
+    # building the detector's dict rows instead of converting every connection.
+    detections = lateral_detector.analyze([
+        {
+            "src_ip": conn.src_ip,
+            "dst_ip": conn.dst_ip,
+            "dst_port": conn.dst_port,
+            "ts": conn.timestamp.isoformat(),
+        }
+        for conn in log_store.get_connections()
+        if conn.dst_port in LATERAL_PORTS
+    ])
+    if not detections and settings.demo_mode:
+        detections = lateral_detector.generate_demo_data()
+    return {"status": "ok", "count": len(detections)}

@@ -90,7 +90,7 @@ const DetailModal: React.FC<{ threat: ThreatRow; onClose: () => void }> = ({ thr
             {threat.entity}
           </p>
         </div>
-        <button className="v3-slide-over-close" onClick={onClose}><X size={18} /></button>
+        <button className="v3-slide-over-close" onClick={onClose} aria-label="Close threat details" title="Close threat details"><X size={18} /></button>
       </div>
       <div className="v3-modal-body">
         {/* Score + Severity */}

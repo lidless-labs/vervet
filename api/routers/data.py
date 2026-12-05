@@ -243,40 +243,40 @@ async def get_summary(
         Summary statistics dictionary
     """
     try:
-        time_range = log_store.get_time_range()
-        unique_ips = log_store.get_unique_ips()
+        snap = log_store.snapshot()
+        connections = snap.connections_view
 
         # Calculate protocol breakdown
-        proto_counter = Counter(conn.proto for conn in log_store.connections)
+        proto_counter = Counter(conn.proto for conn in connections)
         protocol_breakdown = dict(proto_counter)
 
         # Calculate service breakdown
         service_counter = Counter(
-            conn.service for conn in log_store.connections if conn.service
+            conn.service for conn in connections if conn.service
         )
         service_breakdown = dict(service_counter.most_common(10))
 
         # Calculate top sources
-        src_counter = Counter(conn.src_ip for conn in log_store.connections)
+        src_counter = Counter(conn.src_ip for conn in connections)
         top_sources = [
             {"ip": ip, "count": count}
             for ip, count in src_counter.most_common(10)
         ]
 
         # Calculate top destinations
-        dst_counter = Counter(conn.dst_ip for conn in log_store.connections)
+        dst_counter = Counter(conn.dst_ip for conn in connections)
         top_destinations = [
             {"ip": ip, "count": count}
             for ip, count in dst_counter.most_common(10)
         ]
 
         return SummaryResponse(
-            total_connections=len(log_store.connections),
-            unique_src_ips=len(unique_ips["sources"]),
-            unique_dst_ips=len(unique_ips["destinations"]),
+            total_connections=snap.connection_count,
+            unique_src_ips=snap.unique_src_ips,
+            unique_dst_ips=snap.unique_dst_ips,
             time_range={
-                "start": time_range[0].isoformat() if time_range[0] else None,
-                "end": time_range[1].isoformat() if time_range[1] else None,
+                "start": snap.min_timestamp.isoformat() if snap.min_timestamp else None,
+                "end": snap.max_timestamp.isoformat() if snap.max_timestamp else None,
             },
             protocol_breakdown=protocol_breakdown,
             service_breakdown=service_breakdown,

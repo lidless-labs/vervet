@@ -14,6 +14,9 @@ from api.dependencies.auth import api_key_auth
 from api.config import settings as runtime_settings
 from api.services.log_store import log_store
 from api.services.demo_data import DemoDataService
+from api.services.http_analyzer import http_analyzer
+from api.services.lateral_movement import lateral_detector
+from api.services.tls_analyzer import tls_analyzer
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -143,6 +146,11 @@ async def set_data_mode(payload: dict, _: Annotated[str, Depends(api_key_auth)] 
     persisted = _load_settings()
     persisted.setdefault("display", {})["data_mode"] = "demo" if demo_mode else "live"
     _save_settings(persisted)
+
+    # Cached analyzer results belong to the previous mode's data.
+    http_analyzer.sessions = []
+    tls_analyzer.sessions = []
+    lateral_detector.detections = []
 
     if demo_mode:
         stats = DemoDataService().load_into_store(log_store)

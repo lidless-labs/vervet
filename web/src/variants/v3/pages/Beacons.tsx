@@ -123,7 +123,7 @@ const DetailSlideOver: React.FC<{ beacon: BeaconResult; onClose: () => void }> =
             {beacon.src_ip} → {beacon.dst_ip}:{beacon.dst_port}
           </div>
         </div>
-        <button className="v3-slide-over-close" onClick={onClose}><X size={18} /></button>
+        <button className="v3-slide-over-close" onClick={onClose} aria-label="Close beacon details" title="Close beacon details"><X size={18} /></button>
       </div>
       <div className="v3-slide-over-body">
         {/* Score */}

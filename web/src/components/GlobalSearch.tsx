@@ -108,7 +108,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = () => {
               autoFocus
             />
             {loading && <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />}
-            <button onClick={close} className="text-slate-500 hover:text-slate-700">
+            <button onClick={close} aria-label="Close search" title="Close search" className="text-slate-500 hover:text-slate-700">
               <X size={16} />
             </button>
           </div>

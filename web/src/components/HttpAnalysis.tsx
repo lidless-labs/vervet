@@ -1,4 +1,4 @@
-import { apiFetchResponse } from '../api/client';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
@@ -28,14 +28,23 @@ const HttpAnalysis: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<HttpSession | null>(null);
   const [filter, setFilter] = useState('all');
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
-      await apiFetchResponse(`${API}/api/v1/http/analyze`, { method: 'POST' });
-      const [sRes, stRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/http/sessions`), apiFetchResponse(`${API}/api/v1/http/stats`)]);
-      setSessions((await sRes.json()).sessions || []);
-      setStats(await stRes.json() as HttpStats);
+      await apiFetch(`${API}/api/v1/http/analyze`, { method: 'POST' });
+      const [sessionData, statsData] = await Promise.all([
+        apiFetch<{ sessions?: HttpSession[] }>(`${API}/api/v1/http/sessions`),
+        apiFetch<HttpStats>(`${API}/api/v1/http/stats`),
+      ]);
+      setSessions(sessionData.sessions || []);
+      setStats(statsData);
+    } catch (err) {
+      setSessions([]);
+      setStats(null);
+      setError(err instanceof Error ? err.message : 'Request failed');
     } finally { setLoading(false); }
   };
 
@@ -45,7 +54,7 @@ const HttpAnalysis: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {stats && (
+      {stats && sessions.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Total Requests', value: stats.total_requests },
@@ -61,15 +70,23 @@ const HttpAnalysis: React.FC = () => {
         </div>
       )}
 
-      <div className="flex gap-2">
-        {['all', 'malicious', 'suspicious', 'clean'].map(f => (
-          <button key={f} onClick={() => setFilter(f)}
-            className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-800'}`}>{f}</button>
-        ))}
-      </div>
+      {sessions.length > 0 && (
+        <div className="flex gap-2">
+          {['all', 'malicious', 'suspicious', 'clean'].map(f => (
+            <button key={f} onClick={() => setFilter(f)}
+              className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:text-slate-800'}`}>{f}</button>
+          ))}
+        </div>
+      )}
 
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        {loading ? <div className="p-8 text-center text-slate-500">Analyzing HTTP traffic...</div> : (
+        {loading ? <div className="p-8 text-center text-slate-500">Analyzing HTTP traffic...</div> : error ? (
+          <div role="alert" className="p-8 text-center text-red-700">Could not load HTTP analysis. {error}</div>
+        ) : filtered.length === 0 ? (
+          <div className="p-8 text-center text-slate-500">
+            {sessions.length === 0 ? 'HTTP analysis is currently available only in demo mode.' : 'No HTTP sessions match this filter.'}
+          </div>
+        ) : (
           <table className="w-full text-sm">
             <thead><tr className="border-b border-slate-200 text-slate-500 text-xs">
               <th className="text-left p-3">Method</th><th className="text-left p-3">URI</th>

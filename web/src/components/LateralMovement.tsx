@@ -1,4 +1,4 @@
-import { apiFetchResponse } from '../api/client';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 
@@ -26,14 +26,23 @@ const LateralMovement: React.FC = () => {
   const [stats, setStats] = useState<LateralStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Detection | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
-      await apiFetchResponse(`${API}/api/v1/lateral/analyze`, { method: 'POST' });
-      const [dRes, sRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/lateral/detections`), apiFetchResponse(`${API}/api/v1/lateral/stats`)]);
-      setDetections((await dRes.json()).detections || []);
-      setStats(await sRes.json() as LateralStats);
+      await apiFetch(`${API}/api/v1/lateral/analyze`, { method: 'POST' });
+      const [detectionData, statsData] = await Promise.all([
+        apiFetch<{ detections?: Detection[] }>(`${API}/api/v1/lateral/detections`),
+        apiFetch<LateralStats>(`${API}/api/v1/lateral/stats`),
+      ]);
+      setDetections(detectionData.detections || []);
+      setStats(statsData);
+    } catch (err) {
+      setDetections([]);
+      setStats(null);
+      setError(err instanceof Error ? err.message : 'Request failed');
     } finally { setLoading(false); }
   };
 
@@ -41,7 +50,7 @@ const LateralMovement: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {stats && (
+      {stats && detections.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {[
             { label: 'Detections', value: stats.total_detections },
@@ -59,7 +68,9 @@ const LateralMovement: React.FC = () => {
 
       {/* Detection list */}
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        {loading ? <div className="p-8 text-center text-slate-500">Analyzing lateral movement...</div> : detections.length === 0 ? (
+        {loading ? <div className="p-8 text-center text-slate-500">Analyzing lateral movement...</div> : error ? (
+          <div role="alert" className="p-8 text-center text-red-700">Could not load lateral movement analysis. {error}</div>
+        ) : detections.length === 0 ? (
           <div className="p-8 text-center text-slate-500">No lateral movement detected.</div>
         ) : (
           <table className="w-full text-sm">

@@ -5,6 +5,8 @@ Tests parsing, validation, and error handling with fixture data.
 import pytest
 from pathlib import Path
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 from api.parsers.zeek_parser import ZeekParser
 from api.parsers.suricata_parser import SuricataParser
@@ -338,6 +340,179 @@ class TestIntegration:
             filtered = store.get_connections(src_ip=test_ip)
             assert all(c.src_ip == test_ip for c in filtered)
 
+
+def test_directory_reload_publishes_only_complete_dataset(monkeypatch, tmp_path):
+    from api.services.log_store import LogStore
+
+    conn_path = tmp_path / "conn.log"
+    conn_path.touch()
+    first_yielded = Event()
+    resume = Event()
+    source = "192.0.2.10"
+
+    def entries(prefix, count):
+        return [
+            ConnLog.model_validate({
+                "ts": 1704000000,
+                "uid": f"{prefix}-{i}",
+                "id_orig_h": source,
+                "id_orig_p": 12345,
+                "id_resp_h": "192.0.2.20",
+                "id_resp_p": 443,
+                "proto": "tcp",
+            })
+            for i in range(count)
+        ]
+
+    dataset_a = entries("a", 3)
+    dataset_b = entries("b", 2)
+    monkeypatch.setattr(ZeekParser, "parse_file", lambda *_args, **_kwargs: iter(dataset_a))
+    store = LogStore()
+    store.load_directory(tmp_path)
+    previous = store.connections
+    generation = store.generation
+
+    def blocked_parse(*_args, **_kwargs):
+        yield dataset_b[0]
+        first_yielded.set()
+        assert resume.wait(timeout=5), "test did not release the parser"
+        yield dataset_b[1]
+
+    monkeypatch.setattr(ZeekParser, "parse_file", blocked_parse)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reload = pool.submit(store.load_directory, tmp_path)
+        try:
+            assert first_yielded.wait(timeout=5), "reload did not reach the first record"
+            assert len(store.connections) == len(dataset_a)
+            assert [c.uid for c in store.get_connections(src_ip=source)] == [c.uid for c in dataset_a]
+            assert store.generation == generation
+        finally:
+            resume.set()
+        assert reload.result(timeout=5)["record_count"] == len(dataset_b)
+
+    assert [c.uid for c in previous] == [c.uid for c in dataset_a]
+    assert [c.uid for c in store.connections] == [c.uid for c in dataset_b]
+    assert [c.uid for c in store.get_connections(src_ip=source)] == [c.uid for c in dataset_b]
+    assert store.generation == generation + 1
+
+
+def test_live_appends_update_index_and_record_count():
+    from api.services.log_store import LogStore
+
+    def conn(uid, src):
+        return normalize_zeek_conn(ConnLog.model_validate({
+            "ts": 1704000000,
+            "uid": uid,
+            "id_orig_h": src,
+            "id_orig_p": 12345,
+            "id_resp_h": "192.0.2.20",
+            "id_resp_p": 443,
+            "proto": "tcp",
+        }))
+
+    store = LogStore()
+    store.replace_logs([conn("a-0", "192.0.2.10")], [], [])
+    published = store.connections
+    generation = store.generation
+
+    store._add_connection(conn("live-0", "192.0.2.10"))
+    store._add_connection(conn("live-1", "192.0.2.11"))
+
+    # Appends extend the published list in place instead of copying it per record.
+    assert store.connections is published
+    assert [c.uid for c in store.get_connections(src_ip="192.0.2.10")] == ["a-0", "live-0"]
+    assert [c.uid for c in store.get_connections(src_ip="192.0.2.11")] == ["live-1"]
+    assert store.total_records == 3
+    assert store.generation == generation + 2
+
+def test_snapshot_counts_stay_consistent_after_live_append():
+    from api.services.log_store import LogStore
+
+    def conn(uid, src, ts):
+        return normalize_zeek_conn(ConnLog.model_validate({
+            "ts": ts,
+            "uid": uid,
+            "id_orig_h": src,
+            "id_orig_p": 12345,
+            "id_resp_h": "192.0.2.20",
+            "id_resp_p": 443,
+            "proto": "tcp",
+        }))
+
+    store = LogStore()
+    stats = store.replace_logs([conn("a-0", "192.0.2.10", 1704000000)], [], [])
+    assert stats["record_count"] == 1
+    assert stats["unique_src_ips"] == 1
+
+    snap = store.snapshot()
+    store._add_connection(conn("live-0", "192.0.2.11", 1704000600))
+
+    # The live append extends the shared list, but the snapshot keeps its own view.
+    assert len(snap.connections) == 2
+    assert [c.uid for c in snap.connections_view] == ["a-0"]
+    assert snap.stats()["record_count"] == 1
+    assert snap.stats()["unique_src_ips"] == 1
+    assert snap.max_timestamp == snap.min_timestamp
+    assert store.snapshot().stats()["record_count"] == 2
+
+def test_live_appends_during_reload_survive_the_swap(monkeypatch, tmp_path):
+    from api.services.log_store import LogStore
+
+    (tmp_path / "conn.log").touch()
+    paused = Event()
+    resume = Event()
+
+    def conn_log(uid, src):
+        return ConnLog.model_validate({
+            "ts": 1704000000,
+            "uid": uid,
+            "id_orig_h": src,
+            "id_orig_p": 12345,
+            "id_resp_h": "192.0.2.20",
+            "id_resp_p": 443,
+            "proto": "tcp",
+        })
+
+    def blocked_parse(*_args, **_kwargs):
+        yield conn_log("disk-0", "192.0.2.10")
+        paused.set()
+        assert resume.wait(timeout=5), "test did not release the parser"
+
+    monkeypatch.setattr(ZeekParser, "parse_file", blocked_parse)
+    store = LogStore()
+    store.replace_logs([normalize_zeek_conn(conn_log("old-0", "192.0.2.10"))], [], [])
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reload = pool.submit(store.load_directory, tmp_path)
+        try:
+            assert paused.wait(timeout=5), "reload did not start parsing"
+            store._add_connection(normalize_zeek_conn(conn_log("live-0", "192.0.2.11")))
+        finally:
+            resume.set()
+        stats = reload.result(timeout=5)
+
+    assert [c.uid for c in store.connections] == ["disk-0", "live-0"]
+    assert [c.uid for c in store.get_connections(src_ip="192.0.2.11")] == ["live-0"]
+    assert stats["record_count"] == 2
+    assert store.total_records == 2
+    assert store._reload_buffers == []
+
+
+def test_failed_reload_stops_recording_live_appends(monkeypatch, tmp_path):
+    from api.services.log_store import LogStore
+
+    (tmp_path / "conn.log").touch()
+    monkeypatch.setattr(ZeekParser, "parse_file", lambda *_args, **_kwargs: iter(()))
+    store = LogStore()
+
+    def fail_publish(*_args, **_kwargs):
+        raise RuntimeError("publish failed")
+
+    monkeypatch.setattr(store, "_publish_logs", fail_publish)
+    with pytest.raises(RuntimeError):
+        store.load_directory(tmp_path)
+
+    assert store._reload_buffers == []
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
