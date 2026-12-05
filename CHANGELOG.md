@@ -87,6 +87,15 @@ All notable changes to Vervet are documented here. This project adheres to
 - The Sessions, IOC export, scoring tuner, PCAP upload, and threat narrative
   components call `/api/v1` routes. They previously called unversioned paths,
   received the web app's HTML, and showed empty results.
+- Publish each log reload as one complete dataset. Requests that overlap an
+  ingest see the previous data until the new data is fully parsed, instead of
+  an empty or partial store. Directory ingest parses off the event loop, and
+  live-ingested records count toward `/api/v1/ingest/status`.
+- Stop showing generated detections outside demo mode. Lateral Movement
+  analyzes ingested connections. HTTP Analysis and TLS Intel show an empty
+  state in live mode because ingest does not yet store HTTP or TLS records, and
+  their demo data stays the same across reloads.
+- Give the four icon-only close buttons accessible names.
 
 ## [0.1.0] - 2026-06-10
 
