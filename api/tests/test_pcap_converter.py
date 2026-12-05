@@ -170,3 +170,10 @@ def test_tshark_reader_kills_and_reaps_timed_out_process(tmp_path):
 
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid_file.read_text()), 0)
+
+
+def test_json_lines_accepts_empty_capture_output():
+    from api.parsers.pcap_converter import convert_tshark_json_lines
+
+    # tshark -T json prints "[]" on one line for a capture with no packets.
+    assert convert_tshark_json_lines(["[]\n"]) == ([], [], [])

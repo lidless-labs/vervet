@@ -66,7 +66,7 @@ def _json_packets(lines: Iterable[str]) -> Iterator[dict]:
     # descendants further. Only the packet closing brace uses this indent.
     packet = []
     for line in lines:
-        if not packet and line.strip() in {"[", "]", ""}:
+        if not packet and line.strip() in {"[", "]", "[]", ""}:
             continue
         if line.rstrip() in {"  },", "  }"}:
             packet.append("}")
