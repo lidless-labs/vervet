@@ -262,7 +262,7 @@ const V3App: React.FC<V3AppProps> = ({ basePath = '/' }) => {
         <div className="v3-header-right">
           <Clock />
           {isDevMode && (
-            <span className="text-xs px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-400 font-mono">DEV</span>
+            <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono">DEV</span>
           )}
           <div
             role="status"

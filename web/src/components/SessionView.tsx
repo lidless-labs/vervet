@@ -214,7 +214,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                   <ChevronRight size={16} className="shrink-0" />
                 )}
 
-                <div className="flex-1 min-w-0 grid grid-cols-6 gap-3 items-center text-sm">
+                <div className="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-6 gap-3 items-center text-sm">
                   <div className="col-span-2">
                     <span className="font-mono text-xs">{session.src_ip}</span>
                     <span className="text-slate-600 mx-1">↔</span>

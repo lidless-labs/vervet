@@ -148,7 +148,7 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
         <div className="space-y-6">
           <div
             className={`border-2 border-dashed rounded-xl p-12 text-center transition-colors cursor-pointer
-              ${dragOver ? 'border-blue-500 bg-blue-50' : 'bg-white border-slate-200 hover:border-slate-300'}`}
+              ${dragOver ? 'border-blue-500 bg-blue-50' : 'bg-white border-slate-300 hover:border-slate-400'}`}
             onDrop={handleDrop}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
