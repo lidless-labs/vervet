@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../api/client';
 import type { BeaconResult, DnsThreatResult, MitreMapping, ThreatIndicator, ThreatScore } from '../../types';
 
+// The API client already prefixes VITE_API_URL. Fall back to VITE_API_BASE
+// only when that is unset, so the two prefixes never stack.
+const API_PREFIX = import.meta.env.VITE_API_URL ? '' : (import.meta.env.VITE_API_BASE || '');
+
 export function workbenchGet<T>(path: string): Promise<T> {
-  return api.get<T>(`${import.meta.env.VITE_API_BASE || ''}/api/v1${path}`);
+  return api.get<T>(`${API_PREFIX}/api/v1${path}`);
 }
 
 export function useDebouncedSearch(search: string): string {

@@ -150,3 +150,17 @@ def test_dns_threat_techniques_appear_in_mitre_mappings():
         mapped = {m.technique_id for m in profile.mitre_mappings}
         known = {t for t in profile.mitre_techniques if mitre_framework.get_technique(t)}
         assert known <= mapped, (profile.ip, known - mapped)
+
+
+def test_connection_threat_filters_require_correlate(monkeypatch):
+    """search, severity, sort and direction only apply to correlated results,
+    so passing them without correlate must fail rather than be ignored."""
+    monkeypatch.setattr(settings, "api_key", None)
+    monkeypatch.setattr(data, "log_store", LogStore())
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+
+    for params in ({"search": "192.0.2.1"}, {"severity": "high"}, {"sort": "entity"}, {"direction": "asc"}):
+        response = client.get("/api/v1/data/connections", params=params)
+        assert response.status_code == 400, params
+
+    assert client.get("/api/v1/data/connections").status_code == 200

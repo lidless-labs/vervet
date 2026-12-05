@@ -165,6 +165,14 @@ async def get_connections(
     Returns:
         Paginated list of connections
     """
+    # These parameters rank by source-host threat context, which only the
+    # correlated path computes. Reject them instead of ignoring them.
+    if not correlate and (search or severity or sort != "score" or direction != "desc"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="search, severity, sort and direction require correlate=true",
+        )
+
     try:
         if correlate:
             matches = log_store.get_connections(
