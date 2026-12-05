@@ -90,6 +90,9 @@ class LogStore:
         self._data_lock = RLock()
         self._generation = 0
         self._threat_analysis: tuple[int, dict[str, HostThreatProfile]] | None = None
+        # One buffer per reload in flight. Live appends made while a reload
+        # parses are recorded here and carried into the dataset it publishes.
+        self._reload_buffers: list[list[tuple[str, object]]] = []
 
         # Metadata
         self.file_count = 0
@@ -134,7 +137,14 @@ class LogStore:
             raise ValueError(f"Not a directory: {directory_path}")
 
         logger.info(f"Loading logs from directory: {directory_path}")
+        pending = self.begin_reload()
+        try:
+            return self._load_directory_files(directory_path, pending)
+        finally:
+            self.cancel_reload(pending)
 
+    def _load_directory_files(self, directory_path: Path, pending: list) -> dict:
+        """Parse every supported log file, then publish the result."""
         connections: list[Connection] = []
         dns_queries: list[DnsQuery] = []
         alerts: list[Alert] = []
@@ -194,7 +204,9 @@ class LogStore:
                 logger.error(f"Error loading {file_path}: {e}")
                 continue
 
-        stats = self._publish_logs(connections, dns_queries, alerts, file_count=files_processed)
+        stats = self._publish_logs(
+            connections, dns_queries, alerts, file_count=files_processed, pending=pending
+        )
         logger.info(
             "Loaded %s files, %s records. Time range: %s to %s",
             files_processed, stats["record_count"], *stats["time_range"],
@@ -208,9 +220,29 @@ class LogStore:
         alerts: list[Alert],
         *,
         file_count: int = 1,
+        pending: Optional[list] = None,
     ) -> dict:
-        """Replace stored records with parsed logs and return ingestion stats."""
-        return self._publish_logs(list(connections), list(dns_queries), list(alerts), file_count=file_count)
+        """Replace stored records with parsed logs and return ingestion stats.
+
+        Pass the buffer from ``begin_reload()`` (taken before parsing started)
+        to keep records that live ingest appended while the logs were parsed.
+        """
+        return self._publish_logs(
+            list(connections), list(dns_queries), list(alerts),
+            file_count=file_count, pending=pending,
+        )
+
+    def begin_reload(self) -> list:
+        """Start recording live appends for a reload that is about to parse."""
+        pending: list[tuple[str, object]] = []
+        with self._data_lock:
+            self._reload_buffers.append(pending)
+        return pending
+
+    def cancel_reload(self, pending: list) -> None:
+        """Stop recording for a reload. Safe to call after it published."""
+        with self._data_lock:
+            self._reload_buffers = [b for b in self._reload_buffers if b is not pending]
 
     def _publish_logs(
         self,
@@ -219,6 +251,7 @@ class LogStore:
         alerts: list[Alert],
         *,
         file_count: int,
+        pending: Optional[list] = None,
     ) -> dict:
         """Index a fresh dataset and publish it in one locked update."""
         src_ip_index: dict[str, list[int]] = defaultdict(list)
@@ -235,8 +268,26 @@ class LogStore:
             if max_timestamp is None or timestamp > max_timestamp:
                 max_timestamp = timestamp
 
-        record_count = len(connections) + len(dns_queries) + len(alerts)
         with self._data_lock:
+            if pending is not None:
+                # Carry over live appends made while this dataset was parsed.
+                self._reload_buffers = [b for b in self._reload_buffers if b is not pending]
+                for kind, record in pending:
+                    if kind == "conn":
+                        index = len(connections)
+                        connections.append(record)
+                        src_ip_index[record.src_ip].append(index)
+                        dst_ip_index[record.dst_ip].append(index)
+                    elif kind == "dns":
+                        dns_queries.append(record)
+                    else:
+                        alerts.append(record)
+                    timestamp = record.timestamp
+                    if min_timestamp is None or timestamp < min_timestamp:
+                        min_timestamp = timestamp
+                    if max_timestamp is None or timestamp > max_timestamp:
+                        max_timestamp = timestamp
+            record_count = len(connections) + len(dns_queries) + len(alerts)
             self.connections = connections
             self.dns_queries = dns_queries
             self.alerts = alerts
@@ -272,6 +323,8 @@ class LogStore:
         with self._data_lock:
             index = len(self.connections)
             self.connections.append(conn)
+            for pending in self._reload_buffers:
+                pending.append(("conn", conn))
             self._src_ip_index.setdefault(conn.src_ip, []).append(index)
             self._dst_ip_index.setdefault(conn.dst_ip, []).append(index)
             self._update_time_range(conn.timestamp)
@@ -283,6 +336,8 @@ class LogStore:
         """Append one DNS query to the published dataset."""
         with self._data_lock:
             self.dns_queries.append(query)
+            for pending in self._reload_buffers:
+                pending.append(("dns", query))
             self._update_time_range(query.timestamp)
             self.total_records += 1
             self._generation += 1
@@ -292,6 +347,8 @@ class LogStore:
         """Append one alert to the published dataset."""
         with self._data_lock:
             self.alerts.append(alert)
+            for pending in self._reload_buffers:
+                pending.append(("alert", alert))
             self._update_time_range(alert.timestamp)
             self.total_records += 1
             self._generation += 1

@@ -279,6 +279,8 @@ async def ingest_pcap(
     ingest_dir.mkdir(parents=True, exist_ok=True)
     pcap_path = ingest_dir / f"upload{suffix}"
 
+    # Record live appends from here on so the swap below does not drop them.
+    pending = log_store.begin_reload()
     try:
         size = 0
         with pcap_path.open("wb") as f:
@@ -302,7 +304,7 @@ async def ingest_pcap(
                 detail="tshark processing timed out after 300 seconds. The PCAP may be too large.",
             )
 
-        stats = log_store.replace_logs(connections, dns_queries, alerts)
+        stats = log_store.replace_logs(connections, dns_queries, alerts, pending=pending)
         return IngestDirectoryResponse(
             success=True,
             message=f"Successfully loaded 1 file with {stats['record_count']} records",
@@ -324,6 +326,7 @@ async def ingest_pcap(
             detail=f"PCAP ingestion failed: {e!s}",
         ) from e
     finally:
+        log_store.cancel_reload(pending)
         await file.close()
         shutil.rmtree(ingest_dir, ignore_errors=True)
 

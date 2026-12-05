@@ -1,4 +1,4 @@
-import { apiFetchResponse } from '../api/client';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Copy, ChevronDown, ChevronUp, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
 
@@ -32,16 +32,23 @@ const TlsIntelligence: React.FC = () => {
   const [selected, setSelected] = useState<TlsSession | null>(null);
   const [showDb, setShowDb] = useState(false);
   const [filter, setFilter] = useState('all');
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
-      await apiFetchResponse(`${API}/api/v1/tls/analyze`, { method: 'POST' });
-      const [sessRes, statsRes, dbRes] = await Promise.all([
-        apiFetchResponse(`${API}/api/v1/tls/sessions`), apiFetchResponse(`${API}/api/v1/tls/stats`), apiFetchResponse(`${API}/api/v1/tls/ja3-database`),
+      await apiFetch(`${API}/api/v1/tls/analyze`, { method: 'POST' });
+      const [sessData, statsData, dbData] = await Promise.all([
+        apiFetch<{ sessions?: TlsSession[] }>(`${API}/api/v1/tls/sessions`),
+        apiFetch<Stats>(`${API}/api/v1/tls/stats`),
+        apiFetch<{ entries?: Ja3Entry[] }>(`${API}/api/v1/tls/ja3-database`),
       ]);
-      const sessData = await sessRes.json(); const statsData = await statsRes.json(); const dbData = await dbRes.json();
       setSessions(sessData.sessions || []); setStats(statsData); setJa3Db(dbData.entries || []);
+    } catch (err) {
+      setSessions([]);
+      setStats(null);
+      setError(err instanceof Error ? err.message : 'Request failed');
     } finally { setLoading(false); }
   };
 
@@ -87,7 +94,9 @@ const TlsIntelligence: React.FC = () => {
 
       {/* Sessions table */}
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        {loading ? <div className="p-8 text-center text-slate-500">Analyzing TLS sessions...</div> : filtered.length === 0 ? (
+        {loading ? <div className="p-8 text-center text-slate-500">Analyzing TLS sessions...</div> : error ? (
+          <div role="alert" className="p-8 text-center text-red-700">Could not load TLS analysis. {error}</div>
+        ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             {sessions.length === 0 ? 'TLS analysis is currently available only in demo mode.' : 'No TLS sessions match this filter.'}
           </div>

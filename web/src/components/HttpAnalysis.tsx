@@ -1,4 +1,4 @@
-import { apiFetchResponse } from '../api/client';
+import { apiFetch } from '../api/client';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
@@ -28,14 +28,23 @@ const HttpAnalysis: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<HttpSession | null>(null);
   const [filter, setFilter] = useState('all');
+  const [error, setError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setError(null);
     try {
-      await apiFetchResponse(`${API}/api/v1/http/analyze`, { method: 'POST' });
-      const [sRes, stRes] = await Promise.all([apiFetchResponse(`${API}/api/v1/http/sessions`), apiFetchResponse(`${API}/api/v1/http/stats`)]);
-      setSessions((await sRes.json()).sessions || []);
-      setStats(await stRes.json() as HttpStats);
+      await apiFetch(`${API}/api/v1/http/analyze`, { method: 'POST' });
+      const [sessionData, statsData] = await Promise.all([
+        apiFetch<{ sessions?: HttpSession[] }>(`${API}/api/v1/http/sessions`),
+        apiFetch<HttpStats>(`${API}/api/v1/http/stats`),
+      ]);
+      setSessions(sessionData.sessions || []);
+      setStats(statsData);
+    } catch (err) {
+      setSessions([]);
+      setStats(null);
+      setError(err instanceof Error ? err.message : 'Request failed');
     } finally { setLoading(false); }
   };
 
@@ -71,7 +80,9 @@ const HttpAnalysis: React.FC = () => {
       )}
 
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden">
-        {loading ? <div className="p-8 text-center text-slate-500">Analyzing HTTP traffic...</div> : filtered.length === 0 ? (
+        {loading ? <div className="p-8 text-center text-slate-500">Analyzing HTTP traffic...</div> : error ? (
+          <div role="alert" className="p-8 text-center text-red-700">Could not load HTTP analysis. {error}</div>
+        ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             {sessions.length === 0 ? 'HTTP analysis is currently available only in demo mode.' : 'No HTTP sessions match this filter.'}
           </div>
