@@ -106,3 +106,21 @@ class TestSeverityFilter:
         assert _severity_filter(ThreatLevel.LOW, "high") is False
         assert _severity_filter(ThreatLevel.MEDIUM, "medium") is True
         assert _severity_filter(ThreatLevel.INFO, "low") is False
+
+
+class TestCollectIocsOnDemoData:
+    """Run IOC collection end to end against the bundled demo dataset."""
+
+    def test_collect_iocs_skips_dns_threats_without_domain(self, monkeypatch):
+        from api.routers import export
+        from api.services.demo_data import DemoDataService
+        from api.services.log_store import LogStore
+
+        store = LogStore()
+        DemoDataService().load_into_store(store)
+        monkeypatch.setattr(export, "log_store", store)
+
+        iocs = export._collect_iocs(min_severity="info")
+
+        assert iocs
+        assert all(isinstance(ioc["indicator"], str) and ioc["indicator"] for ioc in iocs)

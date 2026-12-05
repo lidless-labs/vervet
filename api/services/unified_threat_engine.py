@@ -314,9 +314,10 @@ class UnifiedThreatEngine:
                 })
                 profile.mitre_techniques.update(threat.mitre_techniques)
 
-                # Add domains
-                if hasattr(threat, "domain"):
-                    profile.related_domains.add(threat.domain)
+                # Add domains. Some DNS threat types carry no domain.
+                domain = getattr(threat, "domain", None)
+                if domain:
+                    profile.related_domains.add(domain)
 
                 # Add to timeline
                 timestamp = threat.first_seen if hasattr(threat, "first_seen") else 0.0

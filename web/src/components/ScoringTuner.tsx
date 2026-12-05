@@ -55,7 +55,7 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
 
   const fetchWeights = async () => {
     try {
-      const res = await apiFetchResponse(`${API_BASE}/api/scoring/weights`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/scoring/weights`);
       if (!res.ok) return;
       const data = await res.json();
       setWeights(data.weights);
@@ -86,7 +86,7 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
     setSaving(true);
     try {
       const normalized = normalize(weights);
-      const res = await apiFetchResponse(`${API_BASE}/api/scoring/weights`, {
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/scoring/weights`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(normalized),
@@ -109,7 +109,7 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
   const recalculate = async () => {
     setLoading(true);
     try {
-      const res = await apiFetchResponse(`${API_BASE}/api/scoring/recalculate`, { method: 'POST' });
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/scoring/recalculate`, { method: 'POST' });
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const data = await res.json();
       setPreview(data.top_threats || []);
@@ -122,7 +122,7 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
 
   const handleReset = async () => {
     try {
-      const res = await apiFetchResponse(`${API_BASE}/api/scoring/reset`, { method: 'POST' });
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/scoring/reset`, { method: 'POST' });
       if (!res.ok) throw new Error(`Failed: ${res.status}`);
       const data = await res.json();
       setWeights(data.weights);

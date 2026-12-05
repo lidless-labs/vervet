@@ -145,3 +145,72 @@ class TestSuspiciousFlags:
         store = self._make_store(conns)
         sessions = SessionReconstructor(store).reconstruct_all()
         assert "beaconing_pattern" in sessions[0].flags
+
+
+class TestUnifiedModels:
+    """Run against the real Connection, DnsQuery and Alert models.
+
+    The mocks above use float timestamps. The loaded data uses datetimes,
+    ``qtype`` and top-level alert fields.
+    """
+
+    def _store(self):
+        from datetime import datetime, timedelta, timezone
+
+        from api.parsers.unified import Alert, Connection, DnsQuery
+        from api.services.log_store import LogStore
+
+        base = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+        store = LogStore()
+        for i in range(6):
+            store._add_connection(Connection(
+                uid=f"c{i}", src_ip="192.0.2.10", src_port=50000 + i,
+                dst_ip="198.51.100.7", dst_port=443, proto="tcp", service="ssl",
+                duration=2.0, bytes_sent=100, bytes_recv=200,
+                timestamp=base + timedelta(seconds=60 * i), source="zeek",
+            ))
+        store._add_connection(Connection(
+            uid="later", src_ip="192.0.2.10", src_port=51000,
+            dst_ip="198.51.100.7", dst_port=443, proto="tcp",
+            timestamp=base + timedelta(hours=2), source="zeek",
+        ))
+        store._add_dns_query(DnsQuery(
+            timestamp=base + timedelta(seconds=30), src_ip="192.0.2.10", src_port=53000,
+            dst_ip="192.0.2.53", dst_port=53, query="c2.example", qtype="TXT", source="zeek",
+        ))
+        store._add_alert(Alert(
+            timestamp=base + timedelta(seconds=90), src_ip="192.0.2.10", src_port=50001,
+            dst_ip="198.51.100.7", dst_port=443, proto="TCP", signature="ET MALWARE test beacon",
+            signature_id=2000001, category="A Network Trojan was detected", severity=1,
+            action="allowed",
+        ))
+        return store, base
+
+    def test_datetime_timestamps_split_sessions(self):
+        store, base = self._store()
+        sessions = SessionReconstructor(store, gap_seconds=300).reconstruct_all()
+
+        assert len(sessions) == 2
+        first = min(sessions, key=lambda s: s.start_time)
+        assert first.start_time == base.timestamp()
+        assert first.end_time == base.timestamp() + 300 + 2.0
+        assert first.connection_count == 6
+
+    def test_dns_uses_qtype(self):
+        store, _ = self._store()
+        sessions = SessionReconstructor(store, gap_seconds=300).reconstruct_all()
+
+        dns_events = [e for s in sessions for e in s.events if e.event_type == "dns"]
+        assert len(dns_events) == 1
+        assert dns_events[0].summary == "DNS TXT: c2.example"
+        assert dns_events[0].details["query_type"] == "TXT"
+
+    def test_alert_uses_top_level_fields(self):
+        store, _ = self._store()
+        sessions = SessionReconstructor(store, gap_seconds=300).reconstruct_all()
+
+        alert_events = [e for s in sessions for e in s.events if e.event_type == "alert"]
+        assert len(alert_events) == 1
+        assert alert_events[0].summary == "ET MALWARE test beacon"
+        assert alert_events[0].severity == "critical"
+        assert alert_events[0].details["category"] == "A Network Trojan was detected"

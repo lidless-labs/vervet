@@ -4,9 +4,10 @@ Session Reconstructor - Groups related connections into investigable network ses
 A session is a cluster of connections between the same src_ip <-> dst_ip pair
 within a configurable time window (default 5 min gap = new session).
 """
-from typing import List, Dict, Optional
+from typing import Any, List, Dict, Optional
 from dataclasses import dataclass, field
 from collections import defaultdict
+from datetime import datetime
 import hashlib
 
 from api.services.log_store import LogStore
@@ -45,6 +46,15 @@ class ReconstructedSession:
     flags: List[str] = field(default_factory=list)
 
 
+def _epoch(value: Any) -> float:
+    """Convert a datetime or numeric timestamp to epoch seconds."""
+    if isinstance(value, datetime):
+        return value.timestamp()
+    if value is None:
+        return 0.0
+    return float(value)
+
+
 class SessionReconstructor:
     """Reconstructs network sessions from raw connections, DNS, and alerts."""
 
@@ -70,14 +80,14 @@ class SessionReconstructor:
 
         for pair_key, connections in pair_connections.items():
             # Sort by timestamp
-            connections.sort(key=lambda c: c.timestamp or 0.0)
+            connections.sort(key=lambda c: _epoch(c.timestamp))
 
             # Split into sessions based on time gaps
             current_group = [connections[0]]
 
             for conn in connections[1:]:
-                prev_ts = current_group[-1].timestamp or 0.0
-                curr_ts = conn.timestamp or 0.0
+                prev_ts = _epoch(current_group[-1].timestamp)
+                curr_ts = _epoch(conn.timestamp)
 
                 if curr_ts - prev_ts > self.gap_seconds:
                     # Gap detected, finalize current session
@@ -129,8 +139,8 @@ class SessionReconstructor:
         src_ip = first.src_ip
         dst_ip = first.dst_ip
 
-        start_time = min(c.timestamp or 0.0 for c in connections)
-        end_time = max((c.timestamp or 0.0) + (c.duration or 0.0) for c in connections)
+        start_time = min(_epoch(c.timestamp) for c in connections)
+        end_time = max(_epoch(c.timestamp) + (c.duration or 0.0) for c in connections)
         duration = end_time - start_time
 
         # Generate deterministic session ID
@@ -147,7 +157,7 @@ class SessionReconstructor:
         events = []
         for conn in connections:
             events.append(SessionEvent(
-                timestamp=conn.timestamp or 0.0,
+                timestamp=_epoch(conn.timestamp),
                 event_type="connection",
                 summary=f"{conn.proto or 'tcp'}:{conn.dst_port or '?'} → {conn.service or 'unknown'} ({conn.duration or 0:.1f}s)",
                 details={
@@ -181,7 +191,9 @@ class SessionReconstructor:
     def _enrich_with_dns(self, sessions: List[ReconstructedSession]):
         """Add DNS query events to matching sessions."""
         for query in self.log_store.dns_queries:
-            q_ts = query.timestamp or 0.0
+            q_ts = _epoch(query.timestamp)
+            # DnsQuery uses ``qtype``. Older callers pass ``query_type``.
+            q_type = getattr(query, "qtype", None) or getattr(query, "query_type", None)
             for session in sessions:
                 if (query.src_ip == session.src_ip or query.src_ip == session.dst_ip) and \
                    session.start_time - 60 <= q_ts <= session.end_time + 60:
@@ -189,10 +201,10 @@ class SessionReconstructor:
                     session.events.append(SessionEvent(
                         timestamp=q_ts,
                         event_type="dns",
-                        summary=f"DNS {query.query_type or 'A'}: {query.query or '?'}",
+                        summary=f"DNS {q_type or 'A'}: {query.query or '?'}",
                         details={
                             "query": query.query,
-                            "query_type": query.query_type,
+                            "query_type": q_type,
                             "answers": getattr(query, "answers", []),
                         },
                         severity="info",
@@ -202,7 +214,7 @@ class SessionReconstructor:
     def _enrich_with_alerts(self, sessions: List[ReconstructedSession]):
         """Add IDS alert events to matching sessions."""
         for alert in self.log_store.alerts:
-            a_ts = alert.timestamp or 0.0
+            a_ts = _epoch(alert.timestamp)
             a_src = alert.src_ip
             a_dst = alert.dst_ip
 
@@ -213,14 +225,19 @@ class SessionReconstructor:
 
                 if ip_match and time_match:
                     session.alert_count += 1
-                    sig = alert.alert.get("signature", "Unknown alert") if hasattr(alert, "alert") and isinstance(alert.alert, dict) else "Unknown alert"
-                    severity = alert.alert.get("severity", 3) if hasattr(alert, "alert") and isinstance(alert.alert, dict) else 3
+                    # The unified Alert model has top-level fields. Raw Suricata
+                    # records nest them under ``alert``.
+                    nested = getattr(alert, "alert", None)
+                    nested = nested if isinstance(nested, dict) else {}
+                    sig = getattr(alert, "signature", None) or nested.get("signature") or "Unknown alert"
+                    severity = getattr(alert, "severity", None) or nested.get("severity") or 3
+                    category = getattr(alert, "category", None) or nested.get("category") or ""
                     sev_map = {1: "critical", 2: "high", 3: "medium"}
                     session.events.append(SessionEvent(
                         timestamp=a_ts,
                         event_type="alert",
                         summary=sig,
-                        details={"severity": severity, "category": alert.alert.get("category", "") if hasattr(alert, "alert") and isinstance(alert.alert, dict) else ""},
+                        details={"severity": severity, "category": category},
                         severity=sev_map.get(severity, "medium"),
                     ))
                     break

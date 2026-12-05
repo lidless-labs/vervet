@@ -55,6 +55,15 @@ All notable changes to Vervet are documented here. This project adheres to
 - Regression coverage for multipart field and header limits on the Sigma
   batch upload route. Pin Starlette to the version used by these checks.
 
+### Fixed
+- Sessions, host deep-dive, and session-based reports no longer return HTTP 500
+  on loaded data. Session reconstruction now reads datetime timestamps, the
+  DnsQuery `qtype` field, and top-level alert signature, severity, and category.
+- IOC export no longer fails when a DNS threat has no domain.
+- The Sessions, IOC export, scoring tuner, PCAP upload, and threat narrative
+  components call `/api/v1` routes. They previously called unversioned paths,
+  received the web app's HTML, and showed empty results.
+
 ## [0.1.0] - 2026-06-10
 
 First public release under the **Vervet** name (formerly "Bro Hunter").
