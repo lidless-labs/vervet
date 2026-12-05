@@ -20,7 +20,7 @@ numpy==2.5.5
 pandas==3.1.2
 
 # Outbound HTTP requests
-httpx==0.29.0
+httpx==0.28.1
 
 # Report rendering
 xhtml2pdf==0.2.29
