@@ -7,6 +7,8 @@ import logging
 import os
 import re
 import time
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from threading import Lock
 from typing import Any, Literal
@@ -21,8 +23,10 @@ logger = logging.getLogger(__name__)
 
 MAX_REGEX_LENGTH = 200
 MAX_REGEX_REPEAT = 1000
+MAX_REGEX_CONDITIONS = 20
 RULE_MATCH_TIMEOUT_SECONDS = 0.25
 RULE_EVALUATION_BUDGET_SECONDS = 5.0
+EVALUATE_ALL_BUDGET_SECONDS = 30.0
 
 # VERSION0 classes can start with a literal ] and contain POSIX classes.
 _REGEX_CLASS = re.compile(r"\[\^?\]?(?:\\[\s\S]|\[:\^?[\w=: &./-]+:\]|[^\\\]])*\]")
@@ -51,16 +55,22 @@ RULES_FILE = os.path.join(ROOT_DIR, "data", "rules.json")
 def _check_regex_repeats(pattern: str) -> None:
     pos = 0
     verbose = False
-    group_flags: list[bool] = []
+    # Each frame stores the prior verbose flag and the largest expansion in the group.
+    groups = [(False, 1)]
+    atom_expansion = 1
     while pos < len(pattern):
         char = pattern[pos]
+        if verbose and (gap := _VERBOSE_GAP.match(pattern, pos)):
+            pos = gap.end()
+            continue
         if char == "\\":
+            atom_expansion = 1
             pos += 2
             continue
-        if char == "[":
-            if match := _REGEX_CLASS.match(pattern, pos):
-                pos = match.end()
-                continue
+        if char == "[" and (match := _REGEX_CLASS.match(pattern, pos)):
+            atom_expansion = 1
+            pos = match.end()
+            continue
         if char == "(":
             if match := _REGEX_COMMENT.match(pattern, pos):
                 pos = match.end()
@@ -71,22 +81,30 @@ def _check_regex_repeats(pattern: str) -> None:
                 enabled = _VERBOSE_GAP.sub("", enabled)
                 disabled = _VERBOSE_GAP.sub("", disabled or "")
                 if end == ":":
-                    group_flags.append(verbose)
+                    groups.append((verbose, 1))
+                    atom_expansion = 1
                 verbose = (verbose or "x" in enabled) and "x" not in disabled
                 pos = flags.end()
                 continue
-            group_flags.append(verbose)
-        if char == ")" and group_flags:
-            verbose = group_flags.pop()
-        if verbose and (gap := _VERBOSE_GAP.match(pattern, pos)):
-            pos = gap.end()
-            continue
-        if char == "{":
+            groups.append((verbose, 1))
+
+        if char == ")" and len(groups) > 1:
+            verbose, atom_expansion = groups.pop()
+        elif char == "{":
             # In verbose mode the engine ignores spaces and line comments within bounds.
             candidate = _VERBOSE_GAP.sub("", pattern[pos:]) if verbose else pattern[pos:]
-            repeat = _REGEX_REPEAT.match(candidate)
-            if repeat and any(bound and int(bound) > MAX_REGEX_REPEAT for bound in repeat.groups()):
-                raise ValueError(f"Regex repeat count exceeds {MAX_REGEX_REPEAT}")
+            if repeat := _REGEX_REPEAT.match(candidate):
+                lower, upper = repeat.groups()
+                atom_expansion *= max(int(lower or 0), int(upper or 0))
+            else:
+                atom_expansion = 1
+        else:
+            atom_expansion = 1
+
+        if atom_expansion > MAX_REGEX_REPEAT:
+            raise ValueError(f"Regex repeat expansion exceeds {MAX_REGEX_REPEAT}")
+        prior_verbose, group_expansion = groups[-1]
+        groups[-1] = (prior_verbose, max(group_expansion, atom_expansion))
         pos += 1
 
 
@@ -132,6 +150,21 @@ class RuleUpdate(BaseModel):
     actions: list[str] | None = None
     hit_count: int | None = None
     source: str | None = None
+
+
+@dataclass
+class _RuleEvaluation:
+    matches: list[dict[str, Any]] = field(default_factory=list)
+    undecided_events: int = 0
+    regex_timed_out: bool = False
+    budget_exhausted: bool = False
+
+    def status(self) -> dict[str, int | bool]:
+        return {
+            "undecided_events": self.undecided_events,
+            "regex_timed_out": self.regex_timed_out,
+            "budget_exhausted": self.budget_exhausted,
+        }
 
 
 class RuleEngine:
@@ -193,18 +226,23 @@ class RuleEngine:
         return rule
 
     def update_rule(self, rule_id: str, payload: RuleUpdate) -> RuleDefinition | None:
+        updates = payload.model_dump(exclude_unset=True)
+        conditions_changed = "conditions" in updates
+        if conditions_changed:
+            existing = self.get_rule(rule_id)
+            if existing is None:
+                return None
+            self._validate_payload(updates.get("logic", existing.logic), payload.conditions)
+
         with self._lock:
             rules = self._load()
             for idx, rule in enumerate(rules):
                 if rule.id != rule_id:
                     continue
 
-                updates = payload.model_dump(exclude_unset=True)
-                next_logic = updates.get("logic", rule.logic)
-                conditions_changed = "conditions" in updates
-                next_conditions = payload.conditions if conditions_changed else rule.conditions
-                # Stored patterns that predate validation must not block metadata edits.
-                self._validate_payload(next_logic, next_conditions, check_regex=conditions_changed)
+                if not conditions_changed:
+                    # Stored patterns that predate validation must not block metadata edits.
+                    self._validate_payload(updates.get("logic", rule.logic), rule.conditions, check_regex=False)
 
                 merged = rule.model_dump()
                 merged.update(updates)
@@ -225,39 +263,48 @@ class RuleEngine:
             return True
 
     def test_rule(self, rule: RuleDefinition) -> dict[str, Any]:
-        matches, timed_out_events, abort_reason = self._evaluate_rule(rule)
+        deadline = time.monotonic() + RULE_EVALUATION_BUDGET_SECONDS
+        result = self._evaluate_rule(rule, deadline)
         return {
             "rule_id": rule.id,
             "rule_name": rule.name,
-            "match_count": len(matches),
-            "sample_matches": matches[:25],
-            "timed_out_events": timed_out_events,
-            "aborted": abort_reason is not None,
-            "abort_reason": abort_reason,
+            "match_count": len(result.matches),
+            "sample_matches": result.matches[:25],
+            **result.status(),
         }
 
     def evaluate_enabled(self) -> dict[str, Any]:
+        deadline = time.monotonic() + EVALUATE_ALL_BUDGET_SECONDS
         summary: list[dict[str, Any]] = []
+        match_counts: dict[str, int] = {}
+        budget_exhausted = False
 
         for rule in self.list_rules():
             if not rule.enabled:
                 continue
 
-            matches, timed_out_events, abort_reason = self._evaluate_rule(rule)
+            now = time.monotonic()
+            skipped = budget_exhausted or now >= deadline
+            if skipped:
+                budget_exhausted = True
+                result = _RuleEvaluation()
+            else:
+                rule_deadline = min(deadline, now + RULE_EVALUATION_BUDGET_SECONDS)
+                result = self._evaluate_rule(rule, rule_deadline)
+                match_counts[rule.id] = len(result.matches)
+                budget_exhausted = result.budget_exhausted and rule_deadline == deadline
             summary.append({
                 "rule_id": rule.id,
                 "rule_name": rule.name,
                 "severity": rule.severity,
-                "matches": len(matches),
-                "sample_matches": matches[:10],
-                "timed_out_events": timed_out_events,
-                "aborted": abort_reason is not None,
-                "abort_reason": abort_reason,
+                "matches": len(result.matches),
+                "sample_matches": result.matches[:10],
+                "skipped": skipped,
+                **result.status(),
             })
 
         # Apply counters to the latest rules so evaluation cannot overwrite edits.
-        if summary:
-            match_counts = {result["rule_id"]: result["matches"] for result in summary}
+        if match_counts:
             with self._lock:
                 rules = self._load()
                 now = self._now()
@@ -267,9 +314,10 @@ class RuleEngine:
                         rule.updated_at = now
                 self._save(rules)
         return {
-            "evaluated_rules": len(summary),
-            "total_matches": sum(r["matches"] for r in summary),
+            "evaluated_rules": len(match_counts),
+            "total_matches": sum(match_counts.values()),
             "results": summary,
+            "budget_exhausted": budget_exhausted,
         }
 
     def _validate_payload(
@@ -279,6 +327,8 @@ class RuleEngine:
             raise ValueError("logic must be AND or OR")
         if conditions is None:
             raise ValueError("conditions must be a list")
+        if check_regex and sum(cond.operator == "regex" for cond in conditions) > MAX_REGEX_CONDITIONS:
+            raise ValueError(f"Rule cannot have more than {MAX_REGEX_CONDITIONS} regex conditions")
         for cond in conditions:
             if cond.operator not in OPERATORS:
                 raise ValueError(f"unsupported operator: {cond.operator}")
@@ -287,12 +337,11 @@ class RuleEngine:
             if check_regex and cond.operator == "regex":
                 self._compile_regex(str(cond.value))
 
-    def _iter_events(self) -> list[dict[str, Any]]:
-        events: list[dict[str, Any]] = []
+    def _iter_events(self) -> Iterator[dict[str, Any]]:
 
         for conn in list(log_store.get_connections()):
             row = conn.model_dump()
-            events.append({
+            yield {
                 "kind": "connection",
                 "uid": row.get("uid"),
                 "src_ip": row.get("src_ip"),
@@ -306,11 +355,11 @@ class RuleEngine:
                 "bytes_resp": row.get("bytes_recv"),
                 "duration": row.get("duration"),
                 "timestamp": row.get("timestamp"),
-            })
+            }
 
         for dns in list(log_store.get_dns_queries()):
             row = dns.model_dump()
-            events.append({
+            yield {
                 "kind": "dns",
                 "src_ip": row.get("src_ip"),
                 "dst_ip": row.get("dst_ip"),
@@ -320,11 +369,11 @@ class RuleEngine:
                 "proto": "udp",
                 "service": "dns",
                 "timestamp": row.get("timestamp"),
-            })
+            }
 
         for alert in list(log_store.get_alerts()):
             row = alert.model_dump()
-            events.append({
+            yield {
                 "kind": "alert",
                 "src_ip": row.get("src_ip"),
                 "dst_ip": row.get("dst_ip"),
@@ -334,19 +383,26 @@ class RuleEngine:
                 "service": "ids",
                 "user_agent": row.get("signature"),
                 "timestamp": row.get("timestamp"),
-            })
+            }
 
-        return events
+    def _evaluate_rule(self, rule: RuleDefinition, deadline: float) -> _RuleEvaluation:
+        result = self._evaluate_rule_events(rule, deadline)
+        if result.regex_timed_out or result.budget_exhausted:
+            logger.warning(
+                "Rule %s evaluation incomplete (regex_timed_out=%s, budget_exhausted=%s)",
+                rule.id, result.regex_timed_out, result.budget_exhausted,
+            )
+        return result
 
-    def _evaluate_rule(self, rule: RuleDefinition) -> tuple[list[dict[str, Any]], int, str | None]:
-        deadline = time.monotonic() + RULE_EVALUATION_BUDGET_SECONDS
-        matches: list[dict[str, Any]] = []
-        timed_out_events = 0
-        abort_reason = None
+    def _evaluate_rule_events(self, rule: RuleDefinition, deadline: float) -> _RuleEvaluation:
+        result = _RuleEvaluation()
         timed_out_patterns: set[regex.Pattern[str]] = set()
         compiled_patterns: dict[str, regex.Pattern[str] | None] = {}
         conditions: list[tuple[RuleCondition, regex.Pattern[str] | None]] = []
         for condition in rule.conditions:
+            if time.monotonic() >= deadline:
+                result.budget_exhausted = True
+                return result
             compiled = None
             if condition.operator == "regex":
                 pattern = str(condition.value)
@@ -363,40 +419,43 @@ class RuleEngine:
         decisive_match = rule.logic == "OR"
 
         for event in self._iter_events():
-            if time.monotonic() >= deadline:
-                abort_reason = "time_budget"
+            now = time.monotonic()
+            if now >= deadline:
+                result.budget_exhausted = True
                 break
 
-            undetermined = False
-            timed_out = False
+            undecided = False
             for condition, pattern in conditions:
+                matched = None
                 if pattern is None:
                     matched = condition.operator != "regex" and self._match_condition(event, condition)
-                elif pattern in timed_out_patterns:
-                    undetermined = True
-                    continue
-                else:
+                elif pattern not in timed_out_patterns:
                     try:
-                        matched = self._match_condition(event, condition, pattern)
+                        matched = self._match_condition(
+                            event, condition, pattern, timeout=min(RULE_MATCH_TIMEOUT_SECONDS, deadline - now),
+                        )
                     except TimeoutError:
                         timed_out_patterns.add(pattern)
-                        abort_reason = "regex_timeout"
-                        undetermined = timed_out = True
-                        continue
+                        result.regex_timed_out = True
+
+                now = time.monotonic()
+                if now >= deadline:
+                    result.undecided_events += 1
+                    result.budget_exhausted = True
+                    return result
                 if matched == decisive_match:
                     if matched:
-                        matches.append(event)
+                        result.matches.append(event)
                     break
+                if matched is None:
+                    undecided = True
             else:
-                if not undetermined and not decisive_match:
-                    matches.append(event)
-                # Skipping a pattern after its first timeout does not incur a new timeout.
-                if timed_out:
-                    timed_out_events += 1
+                if undecided:
+                    result.undecided_events += 1
+                elif not decisive_match:
+                    result.matches.append(event)
 
-        if abort_reason:
-            logger.warning("Rule %s evaluation aborted: %s", rule.id, abort_reason)
-        return matches, timed_out_events, abort_reason
+        return result
 
     @staticmethod
     def _compile_regex(pattern: str) -> regex.Pattern[str]:
@@ -410,6 +469,7 @@ class RuleEngine:
 
     def _match_condition(
         self, event: dict[str, Any], cond: RuleCondition, pattern: regex.Pattern[str] | None = None,
+        *, timeout: float | None = None,
     ) -> bool:
         left = event.get(cond.field)
         op = cond.operator
@@ -427,7 +487,9 @@ class RuleEngine:
                     pattern = self._compile_regex(str(right))
                 except ValueError:
                     return False
-            return pattern.search(str(left or ""), timeout=RULE_MATCH_TIMEOUT_SECONDS) is not None
+            if timeout is None:
+                timeout = RULE_MATCH_TIMEOUT_SECONDS
+            return pattern.search(str(left or ""), timeout=timeout) is not None
         if op == "gt":
             try:
                 return float(left) > float(right)

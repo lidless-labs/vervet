@@ -8,10 +8,14 @@ All notable changes to Vervet are documented here. This project adheres to
 ### Security
 
 - Use `regex==2026.11.15` to limit each rule regex search to 250 ms.
-  Rule test and evaluation results report how many events timed out.
-  The `regex` engine accepts a superset of `re` syntax, caps repeat bounds at
-  1,000, disables each pattern for the rest of the evaluation after its first
-  timeout, and checks a five-second budget between events.
+  Cap nested repeat expansion at 1,000 per atom and new or updated condition
+  lists at 20 regex conditions per rule. Disable each pattern for the rest of
+  the rule evaluation after its first timeout. Check the five-second rule budget
+  between events and conditions. Results report `undecided_events` when a pattern
+  times out or is disabled after a timeout, or when a budget expires mid-event.
+  Each rule reports `regex_timed_out` and `budget_exhausted` separately. Evaluating
+  all enabled rules has a shared 30-second budget, reports top-level
+  `budget_exhausted`, and marks rules it could not start as `skipped`.
 - Require an allowed Host for unkeyed API requests. Default to loopback peers
   without forwarding headers. Vite adds forwarding headers when bound outside
   loopback. The loopback-published Compose demo allows Docker bridge peers.
