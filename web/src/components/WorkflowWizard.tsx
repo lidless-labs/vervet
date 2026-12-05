@@ -224,18 +224,18 @@ const WorkflowWizard: React.FC<WorkflowWizardProps> = ({ className = '', onCompl
           {job.results && (
             <div className="flex justify-center gap-4 text-sm">
               <div className="px-4 py-2 bg-slate-100 rounded-lg">
-                <span className="text-slate-500">Logs: </span>
+                <span className="text-slate-600">Logs: </span>
                 <span className="text-slate-800 font-medium">{job.results.logs_ingested || 0}</span>
               </div>
               <div className="px-4 py-2 bg-slate-100 rounded-lg">
-                <span className="text-slate-500">Zeek: </span>
-                <span className={job.results.zeek_processed ? 'text-green-700' : 'text-slate-500'}>
+                <span className="text-slate-600">Zeek: </span>
+                <span className={job.results.zeek_processed ? 'text-green-800' : 'text-slate-600'}>
                   {job.results.zeek_processed ? 'Yes' : 'No'}
                 </span>
               </div>
               <div className="px-4 py-2 bg-slate-100 rounded-lg">
-                <span className="text-slate-500">Suricata: </span>
-                <span className={job.results.suricata_processed ? 'text-green-700' : 'text-slate-500'}>
+                <span className="text-slate-600">Suricata: </span>
+                <span className={job.results.suricata_processed ? 'text-green-800' : 'text-slate-600'}>
                   {job.results.suricata_processed ? 'Yes' : 'No'}
                 </span>
               </div>

@@ -146,7 +146,7 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
             <h3 className="text-lg font-semibold text-slate-800">Scoring Weights</h3>
           </div>
           <span className={`text-xs px-2 py-1 rounded ${
-            Math.abs(weightSum - 1.0) < 0.01 ? 'bg-green-500/20 text-green-700' : 'bg-yellow-500/20 text-yellow-800'
+            Math.abs(weightSum - 1.0) < 0.01 ? 'bg-green-500/20 text-green-800' : 'bg-yellow-500/20 text-yellow-800'
           }`}>
             Sum: {(weightSum * 100).toFixed(0)}% {Math.abs(weightSum - 1.0) >= 0.01 && '(will normalize)'}
           </span>

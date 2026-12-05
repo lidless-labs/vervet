@@ -69,7 +69,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             onChange={(e) => update({ search: e.target.value })}
             placeholder={placeholder}
             aria-label="Search threats"
-            className="w-full pl-8 pr-8 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded text-slate-800 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            className="w-full pl-8 pr-8 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded text-slate-800 placeholder-slate-500 focus:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/30"
           />
           {filters.search && (
             <button
@@ -156,7 +156,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   max={100}
                   value={filters.minScore}
                   onChange={(e) => update({ minScore: Number(e.target.value) })}
-                  className="flex-1 accent-accent-cyan"
+                  className="flex-1 accent-blue-600"
                   aria-label={`Minimum score: ${filters.minScore}`}
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -168,7 +168,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   max={100}
                   value={filters.maxScore}
                   onChange={(e) => update({ maxScore: Number(e.target.value) })}
-                  className="flex-1 accent-accent-cyan"
+                  className="flex-1 accent-blue-600"
                   aria-label={`Maximum score: ${filters.maxScore}`}
                   aria-valuemin={0}
                   aria-valuemax={100}

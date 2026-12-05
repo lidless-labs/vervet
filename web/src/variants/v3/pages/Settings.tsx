@@ -126,7 +126,7 @@ const Settings: React.FC = () => {
         <p className="text-sm text-slate-500 mt-1">Your key is kept in this browser tab only and sent in the X-API-Key header.</p>
       </div>
       <label className="block text-sm text-slate-600" htmlFor="vervet-api-key">API key</label>
-      <input id="vervet-api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none w-full" placeholder="Enter API key" />
+      <input id="vervet-api-key" type="password" autoComplete="off" value={apiKey} onChange={(event) => setApiKey(event.target.value)} className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/30 w-full" placeholder="Enter API key" />
       <div className="flex gap-2">
         <button type="button" onClick={() => { setApiKeyForSession(apiKey); setSavedApiKey(apiKey.trim()); void fetchSettings(); }} className="px-3 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 text-white">Save for this session</button>
         <button type="button" onClick={() => { setApiKeyForSession(''); setApiKey(''); setSavedApiKey(''); }} className="px-3 py-2 rounded-lg text-sm border border-slate-200 text-slate-700">Clear key</button>
@@ -143,7 +143,7 @@ const Settings: React.FC = () => {
     return <div className="space-y-6 max-w-3xl">{apiKeySection}<div className="text-slate-500 py-8">Failed to load settings. Save or update the API key and retry.</div></div>;
   }
 
-  const inputClass = 'bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:border-blue-500 focus:outline-none w-full';
+  const inputClass = 'bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/30 w-full';
   const labelClass = 'block text-sm text-slate-600 mb-1';
   const sectionClass = 'bg-white border border-slate-200 rounded-lg shadow-sm p-6 space-y-4';
 

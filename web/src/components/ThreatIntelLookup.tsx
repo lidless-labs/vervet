@@ -87,7 +87,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
         <div className="flex gap-2 mb-3 flex-wrap">
           {Object.entries(status.sources).map(([name, info]) => (
             <span key={name} className={`text-xs px-2 py-1 rounded ${
-              info.configured ? 'bg-green-500/20 text-green-700' : 'bg-slate-200 text-slate-500'
+              info.configured ? 'bg-green-500/20 text-green-800' : 'bg-slate-200 text-slate-600'
             }`}>
               {name}: {info.configured ? '✓' : '✗'}
             </span>
@@ -161,7 +161,7 @@ const ThreatIntelLookup: React.FC<ThreatIntelLookupProps> = ({ className = '', i
               <div className="flex items-center gap-2 mb-1">
                 <span className="font-medium text-slate-700">{r.source}</span>
                 <span className={`text-xs px-2 py-0.5 rounded ${
-                  r.malicious ? 'bg-red-500/20 text-red-700' : 'bg-green-500/20 text-green-700'
+                  r.malicious ? 'bg-red-500/20 text-red-700' : 'bg-green-500/20 text-green-800'
                 }`}>
                   {r.malicious ? 'Flagged' : 'Clean'}
                 </span>

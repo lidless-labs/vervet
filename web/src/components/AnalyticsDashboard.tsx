@@ -173,7 +173,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
                   <td className="font-mono text-xs py-2">{h.src_ip}</td>
                   <td className="font-mono text-xs py-2">{h.dst_ip}</td>
                   <td className="text-right py-2">
-                    <span className="px-2 py-0.5 rounded" style={{ background: `rgba(239,68,68,${Math.max(0.1, h.threat_score)})` }}>{(h.threat_score * 100).toFixed(0)}</span>
+                    <span className="px-2 py-0.5 rounded" style={{ background: `rgba(239,68,68,${Math.min(0.35, Math.max(0.08, h.threat_score * 0.35))})` }}>{(h.threat_score * 100).toFixed(0)}</span>
                   </td>
                 </tr>
               ))}

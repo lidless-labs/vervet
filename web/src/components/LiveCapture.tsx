@@ -131,7 +131,7 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
           <Radio size={18} className="text-blue-700" />
           <h3 className="text-lg font-semibold text-slate-800">Live Capture</h3>
           {activeCount > 0 && (
-            <span className="text-xs bg-green-500/20 text-green-700 px-2 py-0.5 rounded-full animate-pulse">
+            <span className="text-xs bg-green-500/20 text-green-800 px-2 py-0.5 rounded-full animate-pulse">
               {activeCount} active
             </span>
           )}
@@ -202,15 +202,16 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
                 className={`flex items-center gap-3 p-3 rounded-lg border ${
                   session.status === 'running' ? 'border-green-500/50 bg-green-500/5' :
                   session.status === 'error' ? 'border-red-500/50 bg-red-500/5' :
-                  'border-slate-200 bg-slate-100'
+                  'border-slate-200 bg-white'
                 }`}
               >
                 {/* Status indicator */}
                 <div className={`w-2 h-2 rounded-full ${
-                  session.status === 'running' ? 'bg-green-500 animate-pulse' :
-                  session.status === 'error' ? 'bg-red-500' :
+                  session.status === 'running' ? 'bg-green-600 animate-pulse' :
+                  session.status === 'error' ? 'bg-red-600' :
                   'bg-slate-500'
-                }`} />
+                }`} title={session.status} />
+                <span className="sr-only">{session.status}</span>
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">

@@ -178,8 +178,8 @@ const GlobalSearch: React.FC<GlobalSearchProps> = () => {
 
           {/* Footer hint */}
           <div className="px-4 py-2 border-t border-slate-200 text-xs text-slate-500 flex gap-4">
-            <span><kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-500">Esc</kbd> to close</span>
-            <span><kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-500">Ctrl+K</kbd> to search</span>
+            <span><kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600">Esc</kbd> to close</span>
+            <span><kbd className="px-1.5 py-0.5 bg-slate-100 rounded text-slate-600">Ctrl+K</kbd> to search</span>
           </div>
         </div>
       </div>

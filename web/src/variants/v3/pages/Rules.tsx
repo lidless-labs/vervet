@@ -23,7 +23,7 @@ const templates: RuleDraft[] = [
 ];
 
 const severityClass: Record<RuleItem['severity'], string> = {
-  low: 'bg-green-500/20 text-green-700',
+  low: 'bg-green-500/20 text-green-800',
   medium: 'bg-yellow-500/20 text-yellow-800',
   high: 'bg-orange-500/20 text-orange-800',
   critical: 'bg-red-500/20 text-red-700',

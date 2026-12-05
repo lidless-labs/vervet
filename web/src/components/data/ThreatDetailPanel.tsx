@@ -93,7 +93,7 @@ export const ThreatDetailPanel: React.FC<ThreatDetailPanelProps> = ({ threat, on
           <ul className="space-y-1.5">
             {threat.reasons.map((r, i) => (
               <li key={i} className="text-xs text-slate-600 flex items-start gap-2">
-                <span className="mt-1 w-1 h-1 rounded-full bg-accent-amber flex-shrink-0" aria-hidden="true" />
+                <span className="mt-1 w-1 h-1 rounded-full bg-amber-500 flex-shrink-0" aria-hidden="true" />
                 {r}
               </li>
             ))}

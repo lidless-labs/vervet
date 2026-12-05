@@ -112,7 +112,7 @@ const AnomalyDashboard: React.FC<{ anomalies: Anomaly[] }> = ({ anomalies }) => 
               <button className="w-full text-left" onClick={() => setExpandedId(expandedId === a.id ? '' : a.id)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-sm text-slate-800">{a.description}</div>
-                  <div className={`text-xs px-2 py-0.5 rounded ${a.severity === 'critical' ? 'bg-red-500/20 text-red-700' : a.severity === 'high' ? 'bg-orange-500/20 text-orange-800' : a.severity === 'medium' ? 'bg-yellow-500/20 text-yellow-800' : 'bg-green-500/20 text-green-700'}`}>{a.severity}</div>
+                  <div className={`text-xs px-2 py-0.5 rounded ${a.severity === 'critical' ? 'bg-red-500/20 text-red-700' : a.severity === 'high' ? 'bg-orange-500/20 text-orange-800' : a.severity === 'medium' ? 'bg-yellow-500/20 text-yellow-800' : 'bg-green-500/20 text-green-800'}`}>{a.severity}</div>
                 </div>
                 <div className="text-xs text-slate-500 mt-1">{a.type} · {new Date(a.detected_at).toLocaleString()} · Hosts: {a.affected_hosts.join(', ') || 'n/a'}</div>
               </button>

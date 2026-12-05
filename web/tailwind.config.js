@@ -2,13 +2,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Resolve content globs from this file so the build works from any directory.
-const here = path.dirname(fileURLToPath(import.meta.url));
+// Globs need forward slashes: fast-glob treats a Windows backslash as an escape.
+const here = path.dirname(fileURLToPath(import.meta.url)).split(path.sep).join('/');
 
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    path.join(here, 'index.html'),
-    path.join(here, 'src/**/*.{js,ts,jsx,tsx}'),
+    path.posix.join(here, 'index.html'),
+    path.posix.join(here, 'src/**/*.{js,ts,jsx,tsx}'),
   ],
   theme: {
     extend: {

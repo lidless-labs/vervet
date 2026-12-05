@@ -180,7 +180,7 @@ const IocExport: React.FC<IocExportProps> = ({ className = '', compact = false }
                   key={t}
                   onClick={() => toggleType(t)}
                   className={`px-2 py-1 text-xs rounded ${
-                    types.includes(t) ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'
+                    types.includes(t) ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {t.toUpperCase()}

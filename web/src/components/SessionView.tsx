@@ -44,7 +44,7 @@ const SEVERITY_COLORS: Record<string, string> = {
   critical: 'border-red-500 bg-red-500/10 text-red-700',
   high: 'border-orange-500 bg-orange-500/10 text-orange-800',
   medium: 'border-yellow-500 bg-yellow-500/10 text-yellow-800',
-  low: 'border-green-500 bg-green-500/10 text-green-700',
+  low: 'border-green-500 bg-green-500/10 text-green-800',
   info: 'border-slate-200 bg-white text-slate-600',
 };
 
@@ -217,7 +217,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                 <div className="flex-1 min-w-0 grid grid-cols-6 gap-3 items-center text-sm">
                   <div className="col-span-2">
                     <span className="font-mono text-xs">{session.src_ip}</span>
-                    <span className="text-slate-500 mx-1">↔</span>
+                    <span className="text-slate-600 mx-1">↔</span>
                     <span className="font-mono text-xs">{session.dst_ip}</span>
                   </div>
 
@@ -244,7 +244,7 @@ const SessionView: React.FC<SessionViewProps> = ({ className = '' }) => {
                       </span>
                     ))}
                     <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                      session.threat_level === 'critical' ? 'bg-red-500/20 text-red-700' :
+                      session.threat_level === 'critical' ? 'bg-red-500/20 text-red-800' :
                       session.threat_level === 'high' ? 'bg-orange-500/20 text-orange-800' :
                       session.threat_level === 'medium' ? 'bg-yellow-500/20 text-yellow-800' :
                       'bg-slate-100 text-slate-600'

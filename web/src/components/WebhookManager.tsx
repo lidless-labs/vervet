@@ -92,7 +92,8 @@ const WebhookManager: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-slate-800 font-medium text-sm">{w.name}</span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600">{w.webhook_type}</span>
-                    <span className={`w-2 h-2 rounded-full ${w.enabled ? 'bg-emerald-400' : 'bg-slate-300'}`} />
+                    <span className={`w-2 h-2 rounded-full ${w.enabled ? 'bg-emerald-600' : 'bg-slate-500'}`} title={w.enabled ? 'Enabled' : 'Disabled'} />
+                    <span className="sr-only">{w.enabled ? 'Enabled' : 'Disabled'}</span>
                   </div>
                   <div className="font-mono text-xs text-slate-500 mt-1 truncate max-w-md">{w.url}</div>
                 </div>
@@ -138,7 +139,7 @@ const WebhookManager: React.FC = () => {
             <div className="flex gap-2 flex-wrap">
               {EVENT_TYPES.map(evt => (
                 <button key={evt} onClick={() => toggleEvent(evt)}
-                  className={`px-3 py-1 rounded text-xs ${form.event_types.includes(evt) ? 'bg-blue-100 text-blue-700 border border-blue-500/30' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                  className={`px-3 py-1 rounded text-xs ${form.event_types.includes(evt) ? 'bg-blue-100 text-blue-700 border border-blue-500/30' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
                   {evt.replace(/_/g, ' ')}
                 </button>
               ))}

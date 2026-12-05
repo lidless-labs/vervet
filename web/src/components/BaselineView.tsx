@@ -83,10 +83,10 @@ const BaselineView: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <button className="px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm" onClick={buildBaseline} disabled={loading}>
+        <button className="px-3 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-50 disabled:cursor-not-allowed" onClick={buildBaseline} disabled={loading}>
           {loading ? 'Working…' : 'Build Baseline'}
         </button>
-        <button className="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm" onClick={runCompare} disabled={loading || !baseline}>
+        <button className="px-3 py-2 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm disabled:opacity-50 disabled:cursor-not-allowed" onClick={runCompare} disabled={loading || !baseline}>
           Compare Current Traffic
         </button>
       </div>

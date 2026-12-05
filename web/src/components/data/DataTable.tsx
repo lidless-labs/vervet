@@ -112,7 +112,7 @@ export function DataTable<T>({
             setSearch(e.target.value);
             setCurrentPage(1);
           }}
-          className="bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-sm text-slate-800 placeholder-slate-500 focus:outline-none focus:border-blue-500 w-full max-w-xs"
+          className="bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-sm text-slate-800 placeholder-slate-500 focus:outline-none focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/30 w-full max-w-xs"
         />
       )}
 
