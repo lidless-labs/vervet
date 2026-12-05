@@ -48,7 +48,8 @@ async def get_beacons(
     min_time_span_hours: float = Query(1.0, description="Minimum time span (hours)", ge=0.1),
     include_allowlisted: bool = Query(False, description="Include allowlisted destinations"),
     limit: int = Query(100, description="Maximum results to return", ge=1, le=1000),
-    offset: int = Query(0, description="Results offset for pagination", ge=0),
+    offset: int = Query(0, description="Results offset for pagination", ge=0, le=100000),
+    search: str = Query("", description="Match a source IP, destination IP or port", max_length=256),
 ) -> dict:
     """
     Get all detected beacons sorted by score.
@@ -86,6 +87,15 @@ async def get_beacons(
         connections=log_store.connections,
         include_allowlisted=include_allowlisted,
     )
+
+    query = search.strip().casefold()
+    if query:
+        beacons = [
+            beacon for beacon in beacons
+            if query in beacon.src_ip.casefold()
+            or query in beacon.dst_ip.casefold()
+            or query in str(beacon.dst_port)
+        ]
 
     # Apply pagination
     total = len(beacons)

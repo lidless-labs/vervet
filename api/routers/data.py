@@ -4,7 +4,7 @@ Provides endpoints for connections, DNS queries, alerts, and summaries.
 """
 from fastapi import APIRouter, Query, HTTPException, status, Depends
 from pydantic import BaseModel, Field
-from typing import Optional, Annotated
+from typing import Optional, Annotated, Literal
 from datetime import datetime
 from collections import Counter
 import logging
@@ -12,12 +12,15 @@ import logging
 from api.services.log_store import log_store
 from api.services.unified_threat_engine import UnifiedThreatEngine
 from api.services.timeline_builder import build_timeline
+from api.models.threat import ThreatLevel
 from api.parsers.unified import Connection
 from api.dependencies.auth import api_key_auth
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+# Higher is more severe, so a descending sort lists critical first.
+SEVERITY_RANK = {level: len(ThreatLevel) - index for index, level in enumerate(ThreatLevel)}
 
 
 class ConnectionsResponse(BaseModel):
@@ -27,6 +30,79 @@ class ConnectionsResponse(BaseModel):
     limit: int = Field(..., description="Page size")
     offset: int = Field(..., description="Page offset")
     connections: list[Connection] = Field(..., description="Connection data")
+
+
+class ConnectionHostThreat(BaseModel):
+    level: ThreatLevel
+    score: float
+    indicators: list[str]
+    mitre_techniques: list[str]
+    detection_count: int
+
+
+class CorrelatedConnectionsResponse(ConnectionsResponse):
+    host_threats: dict[str, ConnectionHostThreat]
+
+
+def _correlate_connections(
+    connections: list[Connection],
+    search: str,
+    severity: ThreatLevel | None,
+    sort: str,
+    direction: str,
+    limit: int,
+    offset: int,
+) -> CorrelatedConnectionsResponse:
+    """Filter and sort using source-host evidence before selecting a page."""
+    profiles = UnifiedThreatEngine(log_store).analyze_all()
+    threats = {
+        ip: ConnectionHostThreat(
+            level=profile.threat_level,
+            score=profile.score,
+            indicators=list(dict.fromkeys(indicator.value for indicator in profile.all_indicators)),
+            mitre_techniques=sorted(profile.mitre_techniques),
+            detection_count=(
+                profile.alert_count + profile.beacon_count
+                + profile.dns_threat_count + profile.long_connection_count
+            ),
+        )
+        for ip, profile in profiles.items()
+    }
+    unmatched = ConnectionHostThreat(
+        level=ThreatLevel.INFO, score=0.0, indicators=[], mitre_techniques=[], detection_count=0,
+    )
+    rows = [(connection, threats.get(connection.src_ip, unmatched)) for connection in connections]
+    if severity:
+        rows = [(connection, threat) for connection, threat in rows if threat.level == severity]
+
+    query = search.strip().casefold()
+    if query:
+        rows = [
+            (connection, threat) for connection, threat in rows
+            if any(query in value.casefold() for value in (
+                connection.src_ip, connection.dst_ip, *threat.indicators, *threat.mitre_techniques,
+            ))
+        ]
+
+    sort_keys = {
+        "level": lambda row: SEVERITY_RANK[row[1].level],
+        "entity": lambda row: (row[0].src_ip, row[0].dst_ip),
+        "score": lambda row: row[1].score,
+        "occurrences": lambda row: row[1].detection_count,
+        "last_seen": lambda row: row[0].timestamp.timestamp(),
+    }
+    rows.sort(key=sort_keys[sort], reverse=direction == "desc")
+    page = rows[offset:offset + limit]
+    return CorrelatedConnectionsResponse(
+        connections=[connection for connection, _ in page],
+        host_threats={
+            connection.src_ip: threat
+            for connection, threat in page if connection.src_ip in threats
+        },
+        total=len(rows),
+        limit=limit,
+        offset=offset,
+    )
 
 
 class SummaryResponse(BaseModel):
@@ -44,7 +120,7 @@ class SummaryResponse(BaseModel):
 
 @router.get(
     "/connections",
-    response_model=ConnectionsResponse,
+    response_model=CorrelatedConnectionsResponse | ConnectionsResponse,
     summary="Get connections",
     description="Query network connections with optional filters and pagination",
 )
@@ -58,6 +134,11 @@ async def get_connections(
     min_duration: Optional[float] = Query(None, ge=0, description="Filter by minimum duration (seconds)"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum results per page"),
     offset: int = Query(0, ge=0, le=100000, description="Number of results to skip"),
+    correlate: bool = Query(False, description="Join source-host threat context"),
+    search: str = Query("", max_length=256),
+    severity: ThreatLevel | None = None,
+    sort: Literal["level", "entity", "score", "occurrences", "last_seen"] = "score",
+    direction: Literal["asc", "desc"] = "desc",
 ) -> ConnectionsResponse:
     """
     Get network connections with optional filters.
@@ -84,7 +165,22 @@ async def get_connections(
     Returns:
         Paginated list of connections
     """
+    # These parameters rank by source-host threat context, which only the
+    # correlated path computes. Reject them instead of ignoring them.
+    if not correlate and (search or severity or sort != "score" or direction != "desc"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="search, severity, sort and direction require correlate=true",
+        )
+
     try:
+        if correlate:
+            matches = log_store.get_connections(
+                src_ip=src_ip, dst_ip=dst_ip, port=port, proto=proto,
+                service=service, min_duration=min_duration,
+            )
+            return _correlate_connections(matches, search, severity, sort, direction, limit, offset)
+
         connections = log_store.get_connections(
             src_ip=src_ip,
             dst_ip=dst_ip,

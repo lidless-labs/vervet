@@ -314,22 +314,24 @@ class UnifiedThreatEngine:
         # Process DNS threats
         for threat_type, threats in self._dns_threats.items():
             for threat in threats:
-                src_ip = threat.src_ip
-                if src_ip not in profiles:
-                    profiles[src_ip] = self._create_profile(src_ip)
+                # Fast-flux results are per domain and list every client.
+                src_ips = getattr(threat, "src_ips", None) or [threat.src_ip]
+                for src_ip in src_ips:
+                    if src_ip not in profiles:
+                        profiles[src_ip] = self._create_profile(src_ip)
 
-                profile = profiles[src_ip]
-                profile.dns_threat_count += 1
-                profile.dns_threats.append({
-                    "type": threat_type,
-                    "data": threat,
-                })
-                profile.mitre_techniques.update(threat.mitre_techniques)
+                    profile = profiles[src_ip]
+                    profile.dns_threat_count += 1
+                    profile.dns_threats.append({
+                        "type": threat_type,
+                        "data": threat,
+                    })
+                    profile.mitre_techniques.update(threat.mitre_techniques)
 
-                # Add domains. Some DNS threat types carry no domain.
-                domain = getattr(threat, "domain", None)
-                if domain:
-                    profile.related_domains.add(domain)
+                    # Add domains. Some DNS threat types carry no domain.
+                    domain = getattr(threat, "domain", None)
+                    if domain:
+                        profile.related_domains.add(domain)
 
                 # Add to timeline
                 timestamp = threat.first_seen if hasattr(threat, "first_seen") else 0.0
@@ -623,7 +625,7 @@ class UnifiedThreatEngine:
                 value=f"{conn.dst_ip}:{conn.dst_port}",
                 description=(
                     f"Long connection to {conn.dst_ip}:{conn.dst_port} "
-                    f"({long_conn.duration_seconds:.0f}s, {conn.bytes_sent:,} bytes sent)"
+                    f"({long_conn.duration_seconds:.0f}s, {conn.bytes_sent or 0:,} bytes sent)"
                 ),
                 severity=long_conn.threat_level,
                 source="analysis",
@@ -661,11 +663,21 @@ class UnifiedThreatEngine:
                 ):
                     all_mappings[mapping.technique_id].append(mapping)
 
-        # From DNS threats
+        # From DNS threats (like beacons, these usually carry technique IDs only)
         for dns_threat in profile.dns_threats:
             threat_data = dns_threat["data"]
-            if hasattr(threat_data, "mitre_mappings"):
+            if getattr(threat_data, "mitre_mappings", None):
                 for mapping in threat_data.mitre_mappings:
+                    all_mappings[mapping.technique_id].append(mapping)
+            else:
+                target = getattr(threat_data, "domain", None) or profile.ip
+                for mapping in _mappings_from_technique_ids(
+                    getattr(threat_data, "mitre_techniques", []),
+                    confidence=getattr(threat_data, "confidence", 0.0),
+                    host=profile.ip,
+                    ts=_as_epoch(getattr(threat_data, "first_seen", None)),
+                    evidence=[f"DNS {dns_threat['type']} activity involving {target}"],
+                ):
                     all_mappings[mapping.technique_id].append(mapping)
 
         # From alerts

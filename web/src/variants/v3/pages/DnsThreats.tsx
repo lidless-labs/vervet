@@ -7,7 +7,8 @@ import {
 } from 'recharts';
 import { format } from 'date-fns';
 import { Globe, Activity, AlertTriangle, Zap, Radio } from 'lucide-react';
-import { mockDnsThreats } from '../../../data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { getDnsThreats } from '../workbenchData';
 import type { DnsThreatResult } from '../../../types';
 
 type TabKey = 'all' | 'tunneling' | 'dga' | 'fast_flux' | 'suspicious_pattern';
@@ -63,7 +64,7 @@ const EntropyTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: En
     }}>
       <p style={{ fontWeight: 600, marginBottom: 4 }}>{d.domain}</p>
       <p>Entropy: {d.entropy.toFixed(2)}</p>
-      <p>Score: {d.score}</p>
+      <p>Score: {Math.round(d.score)}</p>
       <p>Source: {d.src_ip}</p>
     </div>
   );
@@ -89,15 +90,15 @@ const ThreatCard: React.FC<{ threat: DnsThreatResult }> = ({ threat }) => {
           className="v3-score-badge"
           style={{ background: scoreBg(threat.score), color: scoreColor(threat.score), fontWeight: 700 }}
         >
-          {threat.score}
+          {Math.round(threat.score)}
         </span>
       </div>
 
       <div style={{ fontFamily: 'Source Code Pro, monospace', fontSize: 13, fontWeight: 600, color: '#1E293B', marginBottom: 4, wordBreak: 'break-all' }}>
-        {threat.domain}
+        {threat.domain || 'Domain unavailable'}
       </div>
       <div style={{ fontSize: 12, color: '#64748B', marginBottom: 10 }}>
-        Source: <span className="v3-data">{threat.src_ip}</span>
+        Source: <span className="v3-data">{threat.src_ip || 'N/A'}</span>
       </div>
 
       {/* Stats */}
@@ -158,53 +159,39 @@ const ThreatCard: React.FC<{ threat: DnsThreatResult }> = ({ threat }) => {
 const DnsThreats: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('all');
 
-  const filtered = useMemo(() => {
-    if (activeTab === 'all') return mockDnsThreats;
-    return mockDnsThreats.filter((t) => t.threat_type === activeTab);
-  }, [activeTab]);
+  const results = useQuery({ queryKey: ['workbench-dns'], queryFn: getDnsThreats });
+  const data = results.data;
+  const filtered = data?.threats.filter((threat) => activeTab === 'all' || threat.threat_type === activeTab) ?? [];
+  const matchingCount = (activeTab === 'all' ? data?.total : data?.counts[activeTab]) ?? 0;
 
-  /* Summary stats */
-  const summaryStats = useMemo(() => {
-    const byType: Record<string, number> = {};
-    let totalQueries = 0;
-    let totalBytes = 0;
-    mockDnsThreats.forEach((t) => {
-      byType[t.threat_type] = (byType[t.threat_type] || 0) + 1;
-      totalQueries += t.query_count;
-      if (t.estimated_bytes_exfiltrated) totalBytes += t.estimated_bytes_exfiltrated;
-    });
-    return { byType, totalQueries, totalBytes, total: mockDnsThreats.length };
-  }, []);
-
-  /* DGA entropy scatter data */
   const dgaScatterData = useMemo(() => {
-    return mockDnsThreats
-      .filter((t) => t.threat_type === 'dga' && t.domain_entropy !== undefined)
-      .map((t) => ({
-        entropy: t.domain_entropy!,
-        score: t.score,
-        queryCount: t.query_count,
-        domain: t.domain,
-        src_ip: t.src_ip,
-      }));
-  }, []);
+    return (data?.threats ?? []).flatMap((threat) =>
+      threat.threat_type === 'dga' && threat.domain_entropy !== undefined ? [{
+        entropy: threat.domain_entropy,
+        score: threat.score,
+        queryCount: threat.query_count,
+        domain: threat.domain,
+        src_ip: threat.src_ip,
+      }] : [],
+    );
+  }, [data]);
 
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
         <h1 className="v3-heading" style={{ fontSize: 22, margin: 0 }}>DNS Threat Intelligence</h1>
         <p className="v3-text-secondary" style={{ fontSize: 13, marginTop: 4 }}>
-          DNS-based threat detection · {mockDnsThreats.length} threats identified
+          DNS-based threat detection · {data?.total ?? 0} threats identified
         </p>
       </div>
 
       {/* Summary Stats */}
       <div className="v3-grid-12" style={{ marginBottom: 20 }}>
         {[
-          { label: 'Total DNS Threats', value: summaryStats.total, color: 'blue' as const },
-          { label: 'Tunneling', value: summaryStats.byType.tunneling || 0, color: 'red' as const },
-          { label: 'DGA Detected', value: summaryStats.byType.dga || 0, color: 'orange' as const },
-          { label: 'Fast Flux', value: summaryStats.byType.fast_flux || 0, color: 'blue' as const },
+          { label: 'Total DNS Threats', value: data?.total ?? 0, color: 'blue' as const },
+          { label: 'Tunneling', value: data?.counts.tunneling ?? 0, color: 'red' as const },
+          { label: 'DGA Detected', value: data?.counts.dga ?? 0, color: 'orange' as const },
+          { label: 'Fast Flux', value: data?.counts.fast_flux ?? 0, color: 'blue' as const },
         ].map((s) => (
           <div key={s.label} className="v3-col-3">
             <div className="v3-kpi" style={{ padding: '14px 16px' }}>
@@ -260,16 +247,21 @@ const DnsThreats: React.FC = () => {
                 color: activeTab === tab.key ? '#2563EB' : '#94A3B8',
                 padding: '1px 6px', borderRadius: 9999, fontSize: 11, fontWeight: 600,
               }}>
-                {tab.key === 'all' ? mockDnsThreats.length : mockDnsThreats.filter((t) => t.threat_type === tab.key).length}
+                {(tab.key === 'all' ? data?.total : data?.counts[tab.key]) ?? 0}
               </span>
             </span>
           </button>
         ))}
       </div>
 
+      {results.isPending && <div className="v3-card" role="status">Loading DNS threats...</div>}
+      {results.isError && <div className="v3-card" role="alert">Could not load DNS threats.</div>}
+      {results.isSuccess && !filtered.length && <div className="v3-card">No DNS threats in this category.</div>}
+      {matchingCount > filtered.length && <p>Showing {filtered.length} of {matchingCount} DNS threats by score.</p>}
+
       {/* Threat Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 14 }}>
-        {filtered.sort((a, b) => b.score - a.score).map((t) => (
+        {filtered.map((t) => (
           <ThreatCard key={t.id} threat={t} />
         ))}
       </div>

@@ -102,6 +102,7 @@ class DnsFastFluxResult(BaseModel):
     """
 
     domain: str = Field(..., description="Domain exhibiting fast-flux behavior")
+    src_ips: list[str] = Field(default_factory=list, description="Clients that resolved the domain")
 
     # IP rotation characteristics
     unique_ips: int = Field(..., description="Number of unique IPs returned")

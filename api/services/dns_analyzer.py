@@ -956,6 +956,7 @@ class DnsAnalyzer:
 
         result = DnsFastFluxResult(
             domain=domain,
+            src_ips=sorted({a['src_ip'] for a in answer_list}),
             unique_ips=len(unique_ips),
             ip_list=list(unique_ips),
             avg_ttl=avg_ttl,

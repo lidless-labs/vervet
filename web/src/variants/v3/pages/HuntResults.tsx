@@ -16,14 +16,9 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import {
-  mockAlerts,
-  mockIndicators,
-  mockMitreMappings,
-  mockDashboardStats,
-  mockBeacons,
-  mockDnsThreats,
-} from '../../../data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { getBeacons, getDnsThreats, getMitreCoverage, workbenchGet } from '../workbenchData';
+import type { ThreatList } from '../workbenchData';
 import type { ThreatIndicator } from '../../../types';
 import AddToCase from '../../../components/AddToCase';
 
@@ -82,22 +77,41 @@ const IndicatorRow: React.FC<{ indicator: ThreatIndicator }> = ({ indicator }) =
   </tr>
 );
 
-const HuntResults: React.FC = () => {
-  const stats = mockDashboardStats;
-  const criticalAlerts = mockAlerts.filter((a) => a.level === 'critical');
-  const topBeacons = [...mockBeacons].sort((a, b) => b.beacon_score - a.beacon_score).slice(0, 5);
-  const topDns = [...mockDnsThreats].sort((a, b) => b.score - a.score).slice(0, 5);
+interface AnalysisStats {
+  total_hosts: number;
+  threat_level_distribution: { critical: number; high: number };
+  detections: { total: number };
+  mitre: { techniques_observed: number };
+}
 
-  const recommendations = [
-    'Immediately isolate hosts 198.19.1.15 and 198.19.2.5 — confirmed C2 beacon and DNS exfiltration activity.',
-    'Block outbound connections to 203.0.113.105 and 203.0.113.118 at the firewall level.',
-    'Investigate DGA patterns from 198.18.160.10 — possible Emotet variant infection.',
-    'Review SSL certificates on port 443 connections to 203.0.113.109 — certificate CN mismatch detected.',
-    'Deploy additional monitoring for DNS TXT record queries from the 198.19.2.0/24 subnet.',
-    'Escalate Tor exit node communications from 198.19.3.8 to incident response team.',
-    'Update threat intelligence feeds to include newly discovered C2 domains.',
-    'Schedule full forensic analysis of hosts with beacon scores ≥ 90.',
-  ];
+async function getHuntReport() {
+  const [stats, critical, iocs, beacons, dns, mappings] = await Promise.all([
+    workbenchGet<AnalysisStats>('/analysis/stats'),
+    workbenchGet<ThreatList>('/analysis/threats?threat_level=critical&limit=20'),
+    workbenchGet<{ indicators: ThreatIndicator[]; total: number }>('/analysis/indicators?limit=50'),
+    getBeacons(5),
+    getDnsThreats(),
+    getMitreCoverage(),
+  ]);
+  return { stats, critical, iocs, beacons, dns, mappings, generatedAt: new Date() };
+}
+
+const HuntResults: React.FC = () => {
+  const report = useQuery({ queryKey: ['workbench-hunt-report'], queryFn: getHuntReport });
+
+  if (report.isPending || report.isError) return (
+    <div>
+      <h1 className="v3-heading">Threat Hunt Report</h1>
+      {report.isPending ? <div className="v3-card" role="status">Loading hunt results...</div> :
+        <div className="v3-card" role="alert">Could not load hunt results.</div>}
+    </div>
+  );
+
+  const { stats, critical, iocs, beacons, dns, mappings, generatedAt } = report.data;
+  const criticalAlerts = critical.threats;
+  const topBeacons = beacons.beacons;
+  const topDns = dns.threats.slice(0, 5);
+  const hasFindings = stats.detections.total > 0 || topBeacons.length > 0 || topDns.length > 0;
 
   return (
     <div>
@@ -106,7 +120,7 @@ const HuntResults: React.FC = () => {
         <div>
           <h1 className="v3-heading" style={{ fontSize: 22, margin: 0 }}>Threat Hunt Report</h1>
           <p className="v3-text-secondary" style={{ fontSize: 13, marginTop: 4 }}>
-            Comprehensive analysis results · Generated {format(new Date(), 'MMMM d, yyyy HH:mm')}
+            Comprehensive analysis results · Generated {format(generatedAt, 'MMMM d, yyyy HH:mm')}
           </p>
         </div>
         <button className="v3-btn v3-btn-outline" onClick={() => window.print()}>
@@ -119,26 +133,24 @@ const HuntResults: React.FC = () => {
       <Collapsible title="Executive Summary" icon={<FileText size={16} />} defaultOpen={true}>
         <div style={{ marginBottom: 16 }}>
           <p style={{ fontSize: 14, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>
-            This hunt analyzed network traffic over a 72-hour period, examining{' '}
-            <strong>{stats.totalAlerts} threat detections</strong> across{' '}
-            <strong>{stats.uniqueSourceIPs} unique source IPs</strong> communicating with{' '}
-            <strong>{stats.uniqueDestIPs} external destinations</strong>. The analysis identified{' '}
-            <strong style={{ color: '#DC2626' }}>{stats.criticalAlerts} critical</strong> and{' '}
-            <strong style={{ color: '#EA580C' }}>{stats.highAlerts} high-severity</strong> threats
-            requiring immediate attention, with an average threat score of{' '}
-            <strong>{stats.averageThreatScore.toFixed(1)}</strong>.
+            {hasFindings ? <>
+              The loaded logs yielded <strong>{stats.detections.total} unified detections</strong> across{' '}
+              <strong>{stats.total_hosts} profiled hosts</strong>. The unified analysis identified{' '}
+              <strong style={{ color: '#DC2626' }}>{stats.threat_level_distribution.critical} critical</strong> and{' '}
+              <strong style={{ color: '#EA580C' }}>{stats.threat_level_distribution.high} high-severity</strong> hosts.
+            </> : 'No hunt findings in the loaded logs.'}
           </p>
         </div>
 
         {/* Quick stats grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
           {[
-            { label: 'Total Alerts', value: stats.totalAlerts, color: '#2563EB' },
-            { label: 'Critical', value: stats.criticalAlerts, color: '#DC2626' },
-            { label: 'High', value: stats.highAlerts, color: '#EA580C' },
-            { label: 'Beacons', value: stats.totalBeacons, color: '#7C3AED' },
-            { label: 'DNS Threats', value: stats.totalDnsThreats, color: '#0891B2' },
-            { label: 'MITRE Techniques', value: stats.topMitreTechniques.length, color: '#16A34A' },
+            { label: 'Unified Detections', value: stats.detections.total, color: '#2563EB' },
+            { label: 'Critical Hosts', value: stats.threat_level_distribution.critical, color: '#DC2626' },
+            { label: 'High-Severity Hosts', value: stats.threat_level_distribution.high, color: '#EA580C' },
+            { label: 'Beacons', value: beacons.total, color: '#7C3AED' },
+            { label: 'DNS Threats', value: dns.total, color: '#0891B2' },
+            { label: 'MITRE Techniques', value: stats.mitre.techniques_observed, color: '#16A34A' },
           ].map((s) => (
             <div key={s.label} style={{
               padding: '12px 14px', background: '#F8FAFC', borderRadius: 6, border: '1px solid #E2E8F0',
@@ -152,16 +164,18 @@ const HuntResults: React.FC = () => {
       </Collapsible>
 
       {/* Critical Findings */}
-      <Collapsible title="Critical Findings" icon={<AlertTriangle size={16} />} badge={criticalAlerts.length}>
+      <Collapsible title="Critical Findings" icon={<AlertTriangle size={16} />} badge={critical.total}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {criticalAlerts.map((a, i) => (
-            <div key={i} style={{
+          {critical.total > criticalAlerts.length && <p>Showing {criticalAlerts.length} of {critical.total} critical hosts.</p>}
+          {!criticalAlerts.length && <p>No critical hosts detected.</p>}
+          {criticalAlerts.map((a) => (
+            <div key={a.entity} style={{
               padding: '14px 16px', border: '1px solid rgba(220, 38, 38, 0.15)', borderRadius: 6,
               background: 'rgba(220, 38, 38, 0.03)', borderLeft: '3px solid #DC2626',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span className="v3-data" style={{ fontSize: 14, fontWeight: 600, color: '#1E293B' }}>{a.entity}</span>
-                <span className="v3-data" style={{ fontSize: 14, fontWeight: 700, color: '#DC2626' }}>{a.score}</span>
+                <span className="v3-data" style={{ fontSize: 14, fontWeight: 700, color: '#DC2626' }}>{Math.round(a.score * 100)}</span>
               </div>
               <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
                 {a.reasons.map((r, j) => (
@@ -185,7 +199,8 @@ const HuntResults: React.FC = () => {
       </Collapsible>
 
       {/* Indicators of Compromise */}
-      <Collapsible title="Indicators of Compromise" icon={<Shield size={16} />} badge={mockIndicators.length}>
+      <Collapsible title="Indicators of Compromise" icon={<Shield size={16} />} badge={iocs.total}>
+        {iocs.total > iocs.indicators.length && <p>Showing {iocs.indicators.length} of {iocs.total} indicators.</p>}
         <div className="v3-table-wrapper">
           <table className="v3-table">
             <thead>
@@ -198,7 +213,8 @@ const HuntResults: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {mockIndicators.map((ind, i) => (
+              {!iocs.indicators.length && <tr><td colSpan={5}>No indicators detected.</td></tr>}
+              {iocs.indicators.map((ind, i) => (
                 <IndicatorRow key={i} indicator={ind} />
               ))}
             </tbody>
@@ -221,6 +237,7 @@ const HuntResults: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {!topBeacons.length && <tr><td colSpan={6}>No beacons detected.</td></tr>}
               {topBeacons.map((b) => (
                 <tr key={b.id}>
                   <td className="mono">{b.src_ip}</td>
@@ -230,10 +247,10 @@ const HuntResults: React.FC = () => {
                       background: b.beacon_score >= 85 ? 'rgba(220, 38, 38, 0.08)' : b.beacon_score >= 65 ? 'rgba(234, 88, 12, 0.08)' : 'rgba(22, 163, 74, 0.08)',
                       color: b.beacon_score >= 85 ? '#DC2626' : b.beacon_score >= 65 ? '#EA580C' : '#16A34A',
                     }}>
-                      {b.beacon_score}
+                      {Math.round(b.beacon_score)}
                     </span>
                   </td>
-                  <td className="mono" style={{ color: '#64748B' }}>{b.avg_interval_seconds}s</td>
+                  <td className="mono" style={{ color: '#64748B' }}>{b.avg_interval_seconds.toFixed(1)}s</td>
                   <td className="mono" style={{ color: '#64748B' }}>{b.jitter_pct.toFixed(1)}%</td>
                   <td className="mono" style={{ color: '#64748B' }}>{b.connection_count}</td>
                 </tr>
@@ -257,6 +274,7 @@ const HuntResults: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {!topDns.length && <tr><td colSpan={5}>No DNS threats detected.</td></tr>}
               {topDns.map((t) => (
                 <tr key={t.id}>
                   <td>
@@ -269,14 +287,14 @@ const HuntResults: React.FC = () => {
                       {t.threat_type.replace('_', ' ')}
                     </span>
                   </td>
-                  <td className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>{t.domain}</td>
-                  <td className="mono" style={{ color: '#64748B' }}>{t.src_ip}</td>
+                  <td className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>{t.domain || 'N/A'}</td>
+                  <td className="mono" style={{ color: '#64748B' }}>{t.src_ip || 'N/A'}</td>
                   <td>
                     <span className="v3-score-badge" style={{
                       background: t.score >= 85 ? 'rgba(220, 38, 38, 0.08)' : t.score >= 65 ? 'rgba(234, 88, 12, 0.08)' : 'rgba(22, 163, 74, 0.08)',
                       color: t.score >= 85 ? '#DC2626' : t.score >= 65 ? '#EA580C' : '#16A34A',
                     }}>
-                      {t.score}
+                      {Math.round(t.score)}
                     </span>
                   </td>
                   <td className="mono" style={{ color: '#64748B' }}>{t.query_count.toLocaleString()}</td>
@@ -288,10 +306,11 @@ const HuntResults: React.FC = () => {
       </Collapsible>
 
       {/* MITRE ATT&CK Coverage */}
-      <Collapsible title="MITRE ATT&CK Coverage" icon={<Target size={16} />} badge={mockMitreMappings.length} defaultOpen={false}>
+      <Collapsible title="MITRE ATT&CK Coverage" icon={<Target size={16} />} badge={stats.mitre.techniques_observed} defaultOpen={false}>
         <div className="v3-mitre-grid">
-          {mockMitreMappings.map((m) => (
-            <div key={m.technique_id} className="v3-mitre-cell">
+          {!mappings.length && <p>No MITRE techniques detected.</p>}
+          {mappings.map((m) => (
+            <div key={`${m.tactic_id}:${m.technique_id}`} className="v3-mitre-cell">
               <div className="v3-mitre-cell-id">
                 <a
                   href={`https://attack.mitre.org/techniques/${m.technique_id.replace('.', '/')}/`}
@@ -314,17 +333,8 @@ const HuntResults: React.FC = () => {
       </Collapsible>
 
       {/* Recommendations */}
-      <Collapsible title="Recommendations" icon={<CheckCircle2 size={16} />} badge={recommendations.length}>
-        <ol style={{ margin: 0, padding: '0 0 0 20px' }}>
-          {recommendations.map((r, i) => (
-            <li key={i} style={{
-              fontSize: 13, color: '#1E293B', lineHeight: 1.6, marginBottom: 8,
-              paddingLeft: 4,
-            }}>
-              {r}
-            </li>
-          ))}
-        </ol>
+      <Collapsible title="Recommendations" icon={<CheckCircle2 size={16} />}>
+        <p style={{ fontSize: 13, color: '#475569' }}>Automated remediation recommendations are unavailable.</p>
       </Collapsible>
 
       {/* Report Footer */}
@@ -335,7 +345,7 @@ const HuntResults: React.FC = () => {
         <div>
           <div style={{ fontSize: 12, color: '#64748B' }}>
             <Clock size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
-            Report generated {format(new Date(), 'MMMM d, yyyy HH:mm:ss')}
+            Report generated {format(generatedAt, 'MMMM d, yyyy HH:mm:ss')}
           </div>
           <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 4 }}>
             Vervet — Corporate SOC Edition · Automated Threat Hunt Analysis
