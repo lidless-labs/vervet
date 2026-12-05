@@ -649,11 +649,21 @@ class UnifiedThreatEngine:
                 ):
                     all_mappings[mapping.technique_id].append(mapping)
 
-        # From DNS threats
+        # From DNS threats (like beacons, these usually carry technique IDs only)
         for dns_threat in profile.dns_threats:
             threat_data = dns_threat["data"]
-            if hasattr(threat_data, "mitre_mappings"):
+            if getattr(threat_data, "mitre_mappings", None):
                 for mapping in threat_data.mitre_mappings:
+                    all_mappings[mapping.technique_id].append(mapping)
+            else:
+                target = getattr(threat_data, "domain", None) or profile.ip
+                for mapping in _mappings_from_technique_ids(
+                    getattr(threat_data, "mitre_techniques", []),
+                    confidence=getattr(threat_data, "confidence", 0.0),
+                    host=profile.ip,
+                    ts=_as_epoch(getattr(threat_data, "first_seen", None)),
+                    evidence=[f"DNS {dns_threat['type']} activity involving {target}"],
+                ):
                     all_mappings[mapping.technique_id].append(mapping)
 
         # From alerts

@@ -64,7 +64,7 @@ const EntropyTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: En
     }}>
       <p style={{ fontWeight: 600, marginBottom: 4 }}>{d.domain}</p>
       <p>Entropy: {d.entropy.toFixed(2)}</p>
-      <p>Score: {d.score}</p>
+      <p>Score: {Math.round(d.score)}</p>
       <p>Source: {d.src_ip}</p>
     </div>
   );
@@ -90,7 +90,7 @@ const ThreatCard: React.FC<{ threat: DnsThreatResult }> = ({ threat }) => {
           className="v3-score-badge"
           style={{ background: scoreBg(threat.score), color: scoreColor(threat.score), fontWeight: 700 }}
         >
-          {threat.score}
+          {Math.round(threat.score)}
         </span>
       </div>
 

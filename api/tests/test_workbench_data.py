@@ -130,3 +130,23 @@ def test_level_sort_descending_lists_most_severe_first(monkeypatch):
 
     asc = client.get("/api/v1/analysis/threats", params={"sort": "level", "direction": "asc"}).json()
     assert [t["level"] for t in asc["threats"]] == ["info", "low", "high", "critical"]
+
+
+def test_dns_threat_techniques_appear_in_mitre_mappings():
+    """DNS threats carry technique IDs only, so the consolidated per-host
+    mappings must expand them, as they already do for beacons. Otherwise the
+    MITRE coverage view drops every DNS-derived technique."""
+    from api.services.demo_data import DemoDataService
+    from api.config.mitre_framework import mitre_framework
+    from api.services.unified_threat_engine import UnifiedThreatEngine
+
+    store = LogStore()
+    DemoDataService().load_into_store(store)
+    profiles = UnifiedThreatEngine(store).analyze_all()
+
+    dns_profiles = [p for p in profiles.values() if p.dns_threats]
+    assert dns_profiles, "demo data must still produce DNS threats"
+    for profile in dns_profiles:
+        mapped = {m.technique_id for m in profile.mitre_mappings}
+        known = {t for t in profile.mitre_techniques if mitre_framework.get_technique(t)}
+        assert known <= mapped, (profile.ip, known - mapped)

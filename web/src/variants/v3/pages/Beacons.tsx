@@ -74,7 +74,7 @@ const BeaconCard: React.FC<{ beacon: BeaconResult; onClick: () => void }> = ({ b
         className="v3-score-badge"
         style={{ background: scoreBg(beacon.beacon_score), color: scoreColor(beacon.beacon_score), fontWeight: 700, fontSize: 14 }}
       >
-        {beacon.beacon_score}
+        {Math.round(beacon.beacon_score)}
       </span>
     </div>
 
@@ -83,7 +83,7 @@ const BeaconCard: React.FC<{ beacon: BeaconResult; onClick: () => void }> = ({ b
       <div>
         <div style={{ color: '#94A3B8', fontSize: 11 }}>Interval</div>
         <div style={{ fontFamily: 'Source Code Pro, monospace', fontWeight: 500, color: '#1E293B' }}>
-          {beacon.avg_interval_seconds}s
+          {beacon.avg_interval_seconds.toFixed(1)}s
         </div>
       </div>
       <div>
@@ -135,7 +135,7 @@ const DetailSlideOver: React.FC<{ beacon: BeaconResult; onClose: () => void }> =
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 24,
           }}>
-            {beacon.beacon_score}
+            {Math.round(beacon.beacon_score)}
           </div>
           <div>
             <span
@@ -178,7 +178,7 @@ const DetailSlideOver: React.FC<{ beacon: BeaconResult; onClose: () => void }> =
         <h3 className="v3-heading" style={{ fontSize: 14, marginBottom: 12 }}>Beacon Metrics</h3>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 20 }}>
           {[
-            { label: 'Avg Interval', value: `${beacon.avg_interval_seconds}s` },
+            { label: 'Avg Interval', value: `${beacon.avg_interval_seconds.toFixed(1)}s` },
             { label: 'Median Interval', value: `${beacon.median_interval_seconds.toFixed(1)}s` },
             { label: 'Min Interval', value: `${beacon.min_interval_seconds.toFixed(1)}s` },
             { label: 'Max Interval', value: `${beacon.max_interval_seconds.toFixed(1)}s` },

@@ -247,10 +247,10 @@ const HuntResults: React.FC = () => {
                       background: b.beacon_score >= 85 ? 'rgba(220, 38, 38, 0.08)' : b.beacon_score >= 65 ? 'rgba(234, 88, 12, 0.08)' : 'rgba(22, 163, 74, 0.08)',
                       color: b.beacon_score >= 85 ? '#DC2626' : b.beacon_score >= 65 ? '#EA580C' : '#16A34A',
                     }}>
-                      {b.beacon_score}
+                      {Math.round(b.beacon_score)}
                     </span>
                   </td>
-                  <td className="mono" style={{ color: '#64748B' }}>{b.avg_interval_seconds}s</td>
+                  <td className="mono" style={{ color: '#64748B' }}>{b.avg_interval_seconds.toFixed(1)}s</td>
                   <td className="mono" style={{ color: '#64748B' }}>{b.jitter_pct.toFixed(1)}%</td>
                   <td className="mono" style={{ color: '#64748B' }}>{b.connection_count}</td>
                 </tr>
@@ -294,7 +294,7 @@ const HuntResults: React.FC = () => {
                       background: t.score >= 85 ? 'rgba(220, 38, 38, 0.08)' : t.score >= 65 ? 'rgba(234, 88, 12, 0.08)' : 'rgba(22, 163, 74, 0.08)',
                       color: t.score >= 85 ? '#DC2626' : t.score >= 65 ? '#EA580C' : '#16A34A',
                     }}>
-                      {t.score}
+                      {Math.round(t.score)}
                     </span>
                   </td>
                   <td className="mono" style={{ color: '#64748B' }}>{t.query_count.toLocaleString()}</td>
