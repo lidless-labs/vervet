@@ -2,7 +2,7 @@
 Threat analysis and hunting endpoints.
 Provides unified threat scoring, indicator detection, and MITRE ATT&CK mapping.
 """
-from typing import Optional, List, Annotated
+from typing import Optional, List, Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 import ipaddress
@@ -13,6 +13,7 @@ from api.services.log_store import LogStore
 from api.dependencies.auth import api_key_auth
 
 router = APIRouter()
+SEVERITY_ORDER = {level: index for index, level in enumerate(ThreatLevel)}
 
 # Dependency to get log store instance
 _log_store_instance: Optional[LogStore] = None
@@ -42,6 +43,7 @@ class ThreatScoreResponse(BaseModel):
     reasons: List[str]
     indicators_count: int
     mitre_techniques_count: int
+    mitre_techniques: List[str]
     first_seen: float
     last_seen: float
 
@@ -112,6 +114,9 @@ async def get_threat_scores(
     threat_level: Optional[str] = Query(None, description="Filter by threat level (critical, high, medium, low, info)"),
     limit: int = Query(100, ge=1, le=1000, description="Maximum number of results"),
     offset: int = Query(0, ge=0, le=100000, description="Number of results to skip"),
+    search: str = Query("", max_length=256),
+    sort: Literal["entity", "level", "score", "confidence", "last_seen"] = "score",
+    direction: Literal["asc", "desc"] = "desc",
     engine: UnifiedThreatEngine = Depends(get_threat_engine),
 ):
     """
@@ -136,11 +141,28 @@ async def get_threat_scores(
                 detail="Invalid threat level. Must be one of: critical, high, medium, low, info"
             )
     else:
-        profiles = engine.get_top_threats(limit=limit)
+        profiles = list(engine.analyze_all().values())
 
-    # Convert to response format
+    query = search.strip().casefold()
+    if query:
+        profiles = [
+            profile for profile in profiles
+            if query in profile.ip.casefold()
+            or any(query in indicator.value.casefold() for indicator in profile.all_indicators)
+            or any(query in technique.casefold() for technique in profile.mitre_techniques)
+        ]
+
+    sort_keys = {
+        "entity": lambda profile: profile.ip,
+        "level": lambda profile: SEVERITY_ORDER[profile.threat_level],
+        "score": lambda profile: profile.score,
+        "confidence": lambda profile: profile.confidence,
+        "last_seen": lambda profile: profile.last_seen,
+    }
+    profiles.sort(key=sort_keys[sort], reverse=direction == "desc")
+
     threats = []
-    for profile in profiles[:limit]:
+    for profile in profiles[offset:offset + limit]:
         threats.append(ThreatScoreResponse(
             entity=profile.ip,
             score=profile.score,
@@ -149,13 +171,14 @@ async def get_threat_scores(
             reasons=profile.all_reasons,
             indicators_count=len(profile.all_indicators),
             mitre_techniques_count=len(profile.mitre_techniques),
+            mitre_techniques=sorted(profile.mitre_techniques),
             first_seen=profile.first_seen,
             last_seen=profile.last_seen,
         ))
 
     return ThreatListResponse(
         threats=threats,
-        total=len(threats),
+        total=len(profiles),
     )
 
 
@@ -251,21 +274,14 @@ async def get_threat_indicators(
     if indicator_type:
         all_indicators = [i for i in all_indicators if i.indicator_type == indicator_type]
 
-    # Sort by severity and confidence
-    severity_order = {
-        ThreatLevel.CRITICAL: 4,
-        ThreatLevel.HIGH: 3,
-        ThreatLevel.MEDIUM: 2,
-        ThreatLevel.LOW: 1,
-        ThreatLevel.INFO: 0,
-    }
-    all_indicators.sort(
-        key=lambda x: (severity_order.get(x.severity, 0), x.confidence),
-        reverse=True
-    )
+    # The engine stores indicator confidence in its context.
+    all_indicators.sort(key=lambda indicator: (
+        SEVERITY_ORDER[indicator.severity],
+        -float(indicator.context.get("confidence", "0")),
+    ))
 
     return IndicatorListResponse(
-        indicators=all_indicators[:limit],
+        indicators=all_indicators[offset:offset + limit],
         total=len(all_indicators),
     )
 

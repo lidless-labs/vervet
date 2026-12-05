@@ -2,79 +2,76 @@
  * V3 Connections — Enterprise DataTable with filters, search, export.
  * Clean alternating rows, sticky header, filter dropdowns.
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Download, Filter, Search, X, ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
-import { mockAlerts } from '../../../data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { useDebouncedSearch, workbenchGet } from '../workbenchData';
 import AddToCase from '../../../components/AddToCase';
 
 type SortDir = 'asc' | 'desc';
+type SortKey = 'level' | 'entity' | 'score' | 'occurrences' | 'last_seen';
+
+interface Connection {
+  uid: string;
+  src_ip: string;
+  dst_ip: string;
+  src_port: number;
+  dst_port: number;
+  timestamp: string;
+  proto: string;
+}
+
+interface HostThreat {
+  level: string;
+  score: number;
+  indicators: string[];
+  mitre_techniques: string[];
+  detection_count: number;
+}
+
+interface ConnectionsResponse {
+  connections: Connection[];
+  host_threats: Record<string, HostThreat | undefined>;
+  total: number;
+}
+
 
 const SEVERITY_OPTIONS = ['all', 'critical', 'high', 'medium', 'low', 'info'] as const;
 
 const Connections: React.FC = () => {
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState<string>('all');
-  const [sortKey, setSortKey] = useState<string>('score');
+  const [sortKey, setSortKey] = useState<SortKey>('score');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
-  const filtered = useMemo(() => {
-    let data = [...mockAlerts];
-    if (severity !== 'all') {
-      data = data.filter((a) => a.level === severity);
-    }
-    if (search) {
-      const q = search.toLowerCase();
-      data = data.filter(
-        (a) =>
-          a.entity.toLowerCase().includes(q) ||
-          a.indicators.some((ind) => ind.toLowerCase().includes(q)) ||
-          a.mitre_techniques.some((t) => t.toLowerCase().includes(q))
-      );
-    }
-    return data;
-  }, [search, severity]);
+  const query = useDebouncedSearch(search);
+  const params = new URLSearchParams({
+    correlate: 'true', search: query, sort: sortKey, direction: sortDir,
+    limit: String(pageSize), offset: String((page - 1) * pageSize),
+  });
+  if (severity !== 'all') params.set('severity', severity);
+  const results = useQuery({
+    queryKey: ['workbench-connections', params.toString()],
+    queryFn: () => workbenchGet<ConnectionsResponse>(`/data/connections?${params}`),
+  });
+  const total = results.data?.total ?? 0;
+  const totalPages = Math.min(Math.ceil(total / pageSize), Math.floor(100000 / pageSize) + 1);
+  const rows = results.data?.connections.map((connection) => ({
+    connection,
+    threat: results.data?.host_threats[connection.src_ip],
+  })) ?? [];
 
-  const sorted = useMemo(() => {
-    const arr = [...filtered];
-    arr.sort((a, b) => {
-      let va: string | number, vb: string | number;
-      switch (sortKey) {
-        case 'entity': va = a.entity; vb = b.entity; break;
-        case 'level': {
-          const order = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
-          va = order[a.level as keyof typeof order] ?? 5;
-          vb = order[b.level as keyof typeof order] ?? 5;
-          break;
-        }
-        case 'score': va = a.score; vb = b.score; break;
-        case 'occurrences': va = a.occurrence_count; vb = b.occurrence_count; break;
-        case 'last_seen': va = a.last_seen; vb = b.last_seen; break;
-        default: va = a.score; vb = b.score;
-      }
-      if (typeof va === 'number' && typeof vb === 'number') {
-        return sortDir === 'asc' ? va - vb : vb - va;
-      }
-      return sortDir === 'asc'
-        ? String(va).localeCompare(String(vb))
-        : String(vb).localeCompare(String(va));
-    });
-    return arr;
-  }, [filtered, sortKey, sortDir]);
-
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paged = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const handleSort = (key: string) => {
+  const handleSort = (key: SortKey) => {
     if (sortKey === key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      setSortDir((direction) => direction === 'asc' ? 'desc' : 'asc');
     } else {
       setSortKey(key);
       setSortDir('desc');
     }
+    setPage(1);
   };
 
   const SortIcon: React.FC<{ col: string }> = ({ col }) => {
@@ -96,7 +93,7 @@ const Connections: React.FC = () => {
       <div style={{ marginBottom: 24 }}>
         <h1 className="v3-heading" style={{ fontSize: 22, margin: 0 }}>Connections</h1>
         <p className="v3-text-secondary" style={{ fontSize: 13, marginTop: 4 }}>
-          Network connection log with threat correlation · {sorted.length} records
+          Network connections with source-host threat context · {total.toLocaleString()} records
         </p>
       </div>
 
@@ -110,12 +107,13 @@ const Connections: React.FC = () => {
               className="v3-input"
               style={{ width: '100%', paddingLeft: 32, paddingRight: search ? 28 : 12 }}
               placeholder="Search IP, domain, technique…"
+              maxLength={256}
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
             {search && (
               <button
-                onClick={() => setSearch('')}
+                onClick={() => { setSearch(''); setPage(1); }}
                 style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: 0 }}
               >
                 <X size={14} />
@@ -160,80 +158,81 @@ const Connections: React.FC = () => {
                 </th>
                 <th className="sortable" onClick={() => handleSort('entity')}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Entity <SortIcon col="entity" />
+                    Connection <SortIcon col="entity" />
                   </span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('score')} style={{ width: 70 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Score <SortIcon col="score" />
+                    Host Score <SortIcon col="score" />
                   </span>
                 </th>
-                <th>Indicators</th>
-                <th>MITRE</th>
+                <th>Host Indicators</th>
+                <th>Host MITRE</th>
                 <th className="sortable" onClick={() => handleSort('occurrences')} style={{ width: 90 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Count <SortIcon col="occurrences" />
+                    Host Detections <SortIcon col="occurrences" />
                   </span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('last_seen')} style={{ width: 130 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Last Seen <SortIcon col="last_seen" />
+                    Seen <SortIcon col="last_seen" />
                   </span>
                 </th>
                 <th style={{ width: 120 }}>Case</th>
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 ? (
+              {results.isPending || results.isError || rows.length === 0 ? (
                 <tr>
                   <td colSpan={8} style={{ textAlign: 'center', padding: '32px 16px', color: '#94A3B8' }}>
-                    No connections match your filters.
+                    {results.isPending ? <span role="status">Loading connections...</span> :
+                      results.isError ? <span role="alert">Could not load connections.</span> :
+                        'No connections match your filters.'}
                   </td>
                 </tr>
               ) : (
-                paged.map((a, i) => (
-                  <tr key={i}>
-                    <td>
-                      <span className={`v3-badge ${a.level}`}>{a.level}</span>
-                    </td>
-                    <td className="mono">{a.entity}</td>
-                    <td>
-                      <span
-                        className="v3-score-badge"
-                        style={{
-                          background: `${severityColor(a.level as string)}10`,
-                          color: severityColor(a.level as string),
-                        }}
-                      >
-                        {a.score}
-                      </span>
-                    </td>
-                    <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      <span className="mono" style={{ fontSize: 12, color: '#64748B' }}>
-                        {a.indicators.slice(0, 2).join(', ') || '—'}
-                      </span>
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                        {a.mitre_techniques.slice(0, 2).map((t) => (
-                          <span key={t} className="v3-tag" style={{ fontSize: 10, padding: '1px 6px' }}>{t}</span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="mono" style={{ color: '#64748B' }}>{a.occurrence_count}</td>
-                    <td style={{ color: '#64748B', fontSize: 12 }}>
-                      {format(new Date(a.last_seen * 1000), 'MMM d, HH:mm')}
-                    </td>
-                    <td>
-                      <AddToCase
-                        findingType="connection"
-                        summary={`Suspicious connection: ${a.entity}`}
-                        severity={a.level as string}
-                        data={{ entity: a.entity, indicators: a.indicators, mitre_techniques: a.mitre_techniques }}
-                      />
-                    </td>
-                  </tr>
-                ))
+                rows.map(({ connection, threat }, index) => {
+                  const level = threat?.level ?? 'info';
+                  const entity = `${connection.src_ip} → ${connection.dst_ip}`;
+                  return (
+                    <tr key={`${connection.uid}:${index}`}>
+                      <td><span className={`v3-badge ${level}`}>{level}</span></td>
+                      <td className="mono">{entity}</td>
+                      <td>
+                        <span
+                          className="v3-score-badge"
+                          style={{ background: `${severityColor(level)}10`, color: severityColor(level) }}
+                        >
+                          {threat ? Math.round(threat.score * 100) : 'N/A'}
+                        </span>
+                      </td>
+                      <td style={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span className="mono" style={{ fontSize: 12, color: '#64748B' }}>
+                          {threat?.indicators.slice(0, 2).join(', ') || 'N/A'}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          {threat?.mitre_techniques.slice(0, 2).map((technique) => (
+                            <span key={technique} className="v3-tag" style={{ fontSize: 10, padding: '1px 6px' }}>{technique}</span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="mono" style={{ color: '#64748B' }}>{threat?.detection_count ?? 0}</td>
+                      <td style={{ color: '#64748B', fontSize: 12 }}>
+                        {format(new Date(connection.timestamp), 'MMM d, HH:mm')}
+                      </td>
+                      <td>
+                        <AddToCase
+                          findingType="connection"
+                          summary={`Connection: ${entity}`}
+                          severity={level}
+                          data={{ ...connection, source_host_threat: threat }}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -245,12 +244,12 @@ const Connections: React.FC = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '10px 16px', borderTop: '1px solid #E2E8F0', fontSize: 12, color: '#64748B',
           }}>
-            <span>{sorted.length} results · Page {currentPage} of {totalPages}</span>
+            <span>{total.toLocaleString()} results · Page {page} of {totalPages}</span>
             <div style={{ display: 'flex', gap: 4 }}>
               <button
                 className="v3-btn v3-btn-outline"
                 style={{ padding: '4px 8px' }}
-                disabled={currentPage <= 1}
+                disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
                 <ChevronLeft size={14} />
@@ -258,7 +257,7 @@ const Connections: React.FC = () => {
               <button
                 className="v3-btn v3-btn-outline"
                 style={{ padding: '4px 8px' }}
-                disabled={currentPage >= totalPages}
+                disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
                 <ChevronRight size={14} />

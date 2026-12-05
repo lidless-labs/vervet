@@ -2,10 +2,11 @@
  * V3 Beacons — Beacon analysis with scatter plot, cards, and slide-over detail.
  * Score badges, expandable detail panel, BeaconScatter at top.
  */
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { X, Clock, ExternalLink, Radio, Search } from 'lucide-react';
 import { format } from 'date-fns';
-import { mockBeacons } from '../../../data/mockData';
+import { useQuery } from '@tanstack/react-query';
+import { getBeacons, useDebouncedSearch } from '../workbenchData';
 import { BeaconScatter } from '../../../components/charts/BeaconScatter';
 import type { BeaconResult, ChartTheme } from '../../../types';
 
@@ -236,24 +237,19 @@ const Beacons: React.FC = () => {
   const [search, setSearch] = useState('');
   const [minScore, setMinScore] = useState(0);
 
-  const filtered = useMemo(() => {
-    let data = [...mockBeacons].sort((a, b) => b.beacon_score - a.beacon_score);
-    if (minScore > 0) data = data.filter((b) => b.beacon_score >= minScore);
-    if (search) {
-      const q = search.toLowerCase();
-      data = data.filter(
-        (b) => b.src_ip.includes(q) || b.dst_ip.includes(q) || String(b.dst_port).includes(q)
-      );
-    }
-    return data;
-  }, [search, minScore]);
+  const query = useDebouncedSearch(search);
+  const results = useQuery({
+    queryKey: ['workbench-beacons', minScore, query],
+    queryFn: () => getBeacons(200, minScore, query),
+  });
+  const beacons = results.data?.beacons ?? [];
 
   return (
     <div>
       <div style={{ marginBottom: 24 }}>
         <h1 className="v3-heading" style={{ fontSize: 22, margin: 0 }}>Beacon Analysis</h1>
         <p className="v3-text-secondary" style={{ fontSize: 13, marginTop: 4 }}>
-          Periodic communication detection · {filtered.length} beacons identified
+          Periodic communication detection {results.data && <>· {results.data.total} beacons identified</>}
         </p>
       </div>
 
@@ -265,7 +261,10 @@ const Beacons: React.FC = () => {
             <div className="v3-card-subtitle">Score vs. interval — bubble size = connection count</div>
           </div>
         </div>
-        <BeaconScatter data={filtered} theme={v3ChartTheme} height={320} />
+        {results.isPending ? <p role="status">Loading beacons...</p> :
+          results.isError ? <p role="alert">Could not load beacons.</p> :
+            !beacons.length ? <p>No beacons match your filters.</p> :
+              <BeaconScatter data={beacons} theme={v3ChartTheme} height={320} />}
       </div>
 
       {/* Filters */}
@@ -277,6 +276,7 @@ const Beacons: React.FC = () => {
               className="v3-input"
               style={{ width: '100%', paddingLeft: 32 }}
               placeholder="Search IP, port…"
+              maxLength={256}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -292,14 +292,15 @@ const Beacons: React.FC = () => {
             <option value={40}>Medium+ (≥40)</option>
           </select>
           <span style={{ fontSize: 12, color: '#94A3B8' }}>
-            <Radio size={14} style={{ verticalAlign: -2 }} /> {filtered.length} beacons
+            <Radio size={14} style={{ verticalAlign: -2 }} /> {beacons.length} beacons
+            {results.data && results.data.total > results.data.beacons.length && ' shown by score'}
           </span>
         </div>
       </div>
 
       {/* Beacon Cards Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
-        {filtered.map((b) => (
+        {beacons.map((b) => (
           <BeaconCard key={b.id} beacon={b} onClick={() => setSelected(b)} />
         ))}
       </div>

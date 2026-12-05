@@ -1,0 +1,111 @@
+"""Check the workbench queries against the API's response contracts."""
+
+from datetime import datetime, timezone
+
+from fastapi.testclient import TestClient
+
+from api.config import settings
+from api.main import app
+from api.models.threat import IndicatorType, ThreatIndicator, ThreatLevel
+from api.parsers.unified import Connection
+from api.routers import analysis, data, hunt
+from api.services.log_store import LogStore
+from api.services.unified_threat_engine import HostThreatProfile
+
+
+def test_connection_correlation_filters_before_paging(monkeypatch):
+    monkeypatch.setattr(settings, "api_key", None)
+    store = LogStore()
+    for index in range(3):
+        store.connections.append(Connection(
+            uid=str(index),
+            src_ip=f"192.0.2.{index + 1}",
+            src_port=50000,
+            dst_ip="198.51.100.1",
+            dst_port=443,
+            proto="tcp",
+            timestamp=datetime(2026, 1, index + 1, tzinfo=timezone.utc),
+            source="zeek",
+        ))
+    monkeypatch.setattr(data, "log_store", store)
+    hosts = {
+        conn.src_ip: HostThreatProfile(
+            ip=conn.src_ip,
+            score=score,
+            threat_level=ThreatLevel.HIGH,
+            confidence=0.9,
+            alert_count=2,
+            mitre_techniques={"T1071"},
+        )
+        for conn, score in zip(store.connections[:2], [0.6, 0.7])
+    }
+    monkeypatch.setattr(data.UnifiedThreatEngine, "analyze_all", lambda self: hosts)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+    raw = client.get("/api/v1/data/connections", params={"limit": 1}).json()
+    assert "host_threats" not in raw
+    assert raw["total"] == 3
+
+    result = client.get("/api/v1/data/connections", params={
+        "correlate": "true",
+        "search": "t1071",
+        "severity": "high",
+        "sort": "score",
+        "direction": "desc",
+        "limit": 1,
+        "offset": 1,
+    }).json()
+    assert result["total"] == 2
+    assert [conn["uid"] for conn in result["connections"]] == ["0"]
+    assert result["host_threats"]["192.0.2.1"]["detection_count"] == 2
+
+
+def test_threat_evidence_search_and_indicators(monkeypatch):
+    monkeypatch.setattr(settings, "api_key", None)
+    indicators = [
+        ThreatIndicator(
+            indicator_type=IndicatorType.DOMAIN,
+            value=domain,
+            description="Observed domain",
+            severity=ThreatLevel.HIGH,
+            source="analysis",
+            detection_time=1,
+            log_source="dns",
+            context={"confidence": confidence},
+        )
+        for domain, confidence in [("example.net", "0.4"), ("example.org", "0.9")]
+    ]
+    profile = HostThreatProfile(
+        ip="192.0.2.1", score=0.7, threat_level=ThreatLevel.HIGH, confidence=0.9,
+        all_indicators=indicators, mitre_techniques={"T1071"},
+    )
+    monkeypatch.setattr(analysis.UnifiedThreatEngine, "analyze_all", lambda self: {profile.ip: profile})
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+    threats = client.get("/api/v1/analysis/threats", params={"search": "example.org"}).json()
+    assert threats["threats"][0]["mitre_techniques"] == ["T1071"]
+    assert client.get("/api/v1/analysis/threats", params={"search": "other"}).json()["total"] == 0
+    result = client.get("/api/v1/analysis/indicators", params={"limit": 1, "offset": 1}).json()
+    assert result["total"] == 2
+    assert [indicator["value"] for indicator in result["indicators"]] == ["example.net"]
+
+
+def test_beacon_search_matches_before_limit(monkeypatch):
+    monkeypatch.setattr(settings, "api_key", None)
+    store = LogStore()
+    first_seen = datetime(2026, 1, 1, tzinfo=timezone.utc).timestamp()
+    for index in range(12):
+        for destination, port in [("198.51.100.1", 443), ("198.51.100.2", 8443)]:
+            store.connections.append(Connection(
+                uid=f"{destination}-{index}",
+                src_ip="192.0.2.1",
+                src_port=50000,
+                dst_ip=destination,
+                dst_port=port,
+                proto="tcp",
+                timestamp=datetime.fromtimestamp(first_seen + index * 600, tz=timezone.utc),
+                source="zeek",
+            ))
+    monkeypatch.setattr(hunt, "log_store", store)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+    result = client.get("/api/v1/hunt/beacons", params={"search": "8443", "min_score": 0, "limit": 1}).json()
+    assert result["total"] == 1
+    assert [beacon["dst_port"] for beacon in result["beacons"]] == [8443]

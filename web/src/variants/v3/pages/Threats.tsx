@@ -4,11 +4,10 @@
 import React, { useState, useMemo } from 'react';
 import { X, ExternalLink, Clock, Target, Search, Filter, ChevronUp, ChevronDown, ChevronsUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
-import { mockAlerts, mockMitreMappings } from '../../../data/mockData';
-import type { ThreatScore, MitreMapping } from '../../../types';
+import { useQuery } from '@tanstack/react-query';
+import { getMitreCoverage, useDebouncedSearch, workbenchGet } from '../workbenchData';
+import type { ThreatDetail, ThreatList, ThreatRow } from '../workbenchData';
 import AddToCase from '../../../components/AddToCase';
-
-const SEVERITY_ORDER: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
 const severityColor = (level: string): string => {
   const map: Record<string, string> = {
@@ -26,14 +25,19 @@ const severityBg = (level: string): string => {
 };
 
 const MitreGrid: React.FC = () => {
+  const coverage = useQuery({ queryKey: ['workbench-mitre'], queryFn: getMitreCoverage });
   const tactics = useMemo(() => {
-    const grouped: Record<string, MitreMapping[]> = {};
-    mockMitreMappings.forEach((m) => {
+    const grouped: Record<string, Awaited<ReturnType<typeof getMitreCoverage>>> = {};
+    coverage.data?.forEach((m) => {
       if (!grouped[m.tactic]) grouped[m.tactic] = [];
       grouped[m.tactic].push(m);
     });
     return grouped;
-  }, []);
+  }, [coverage.data]);
+
+  if (coverage.isPending) return <p role="status">Loading MITRE coverage...</p>;
+  if (coverage.isError) return <p role="alert">Could not load MITRE coverage.</p>;
+  if (!coverage.data.length) return <p>No MITRE techniques detected.</p>;
 
   return (
     <div>
@@ -69,7 +73,14 @@ const MitreGrid: React.FC = () => {
   );
 };
 
-const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ threat, onClose }) => (
+const DetailModal: React.FC<{ threat: ThreatRow; onClose: () => void }> = ({ threat, onClose }) => {
+  const details = useQuery({
+    queryKey: ['workbench-threat-detail', threat.entity],
+    queryFn: () => workbenchGet<ThreatDetail>(`/analysis/threats/${encodeURIComponent(threat.entity)}`),
+  });
+  const profile = details.data;
+
+  return (
   <div className="v3-modal-backdrop" onClick={onClose}>
     <div className="v3-modal" onClick={(e) => e.stopPropagation()}>
       <div className="v3-modal-header">
@@ -90,12 +101,12 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontFamily: 'Outfit, sans-serif', fontWeight: 700, fontSize: 22,
           }}>
-            {threat.score}
+            {Math.round(threat.score * 100)}
           </div>
           <div>
             <span className={`v3-badge ${threat.level}`}>{threat.level}</span>
             <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-              Confidence: {(threat.confidence * 100).toFixed(0)}% · {threat.occurrence_count} occurrences
+              Confidence: {(threat.confidence * 100).toFixed(0)}% · {threat.indicators_count} indicators
             </div>
           </div>
         </div>
@@ -107,7 +118,7 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
             <div>
               <div style={{ fontSize: 11, color: '#94A3B8' }}>First Seen</div>
               <div className="v3-data" style={{ fontSize: 12, color: '#1E293B' }}>
-                {format(new Date(threat.first_seen * 1000), 'MMM d, yyyy HH:mm:ss')}
+                {threat.first_seen > 0 ? format(new Date(threat.first_seen * 1000), 'MMM d, yyyy HH:mm:ss') : 'N/A'}
               </div>
             </div>
           </div>
@@ -116,7 +127,7 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
             <div>
               <div style={{ fontSize: 11, color: '#94A3B8' }}>Last Seen</div>
               <div className="v3-data" style={{ fontSize: 12, color: '#1E293B' }}>
-                {format(new Date(threat.last_seen * 1000), 'MMM d, yyyy HH:mm:ss')}
+                {threat.last_seen > 0 ? format(new Date(threat.last_seen * 1000), 'MMM d, yyyy HH:mm:ss') : 'N/A'}
               </div>
             </div>
           </div>
@@ -156,14 +167,17 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
           </>
         )}
 
+        {details.isPending && <p role="status">Loading threat evidence...</p>}
+        {details.isError && <p role="alert">Could not load threat evidence.</p>}
+
         {/* Indicators */}
-        {threat.indicators.length > 0 && (
+        {profile && profile.indicators.length > 0 && (
           <>
             <h3 className="v3-heading" style={{ fontSize: 14, marginBottom: 8 }}>Indicators</h3>
             <div style={{ marginBottom: 20 }}>
-              {threat.indicators.map((ind, i) => (
+              {profile.indicators.map((ind, i) => (
                 <div key={i} className="v3-data" style={{ fontSize: 12, color: '#475569', background: '#F8FAFC', padding: '6px 10px', borderRadius: 4, marginBottom: 4, border: '1px solid #E2E8F0' }}>
-                  {ind}
+                  {ind.value}
                 </div>
               ))}
             </div>
@@ -171,14 +185,14 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
         )}
 
         {/* Related */}
-        {(threat.related_ips.length > 0 || threat.related_domains.length > 0) && (
+        {profile && (profile.related_ips.length > 0 || profile.related_domains.length > 0) && (
           <>
             <h3 className="v3-heading" style={{ fontSize: 14, marginBottom: 8 }}>Related Entities</h3>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {threat.related_ips.map((ip) => (
+              {profile.related_ips.map((ip) => (
                 <span key={ip} className="v3-data" style={{ fontSize: 11, background: '#F1F5F9', padding: '3px 8px', borderRadius: 4, color: '#475569' }}>{ip}</span>
               ))}
-              {threat.related_domains.map((d) => (
+              {profile.related_domains.map((d) => (
                 <span key={d} className="v3-data" style={{ fontSize: 11, background: '#F1F5F9', padding: '3px 8px', borderRadius: 4, color: '#475569' }}>{d}</span>
               ))}
             </div>
@@ -187,58 +201,38 @@ const DetailModal: React.FC<{ threat: ThreatScore; onClose: () => void }> = ({ t
       </div>
     </div>
   </div>
-);
+  );
+};
 
+type SortKey = 'entity' | 'level' | 'score' | 'confidence' | 'last_seen';
 type SortDir = 'asc' | 'desc';
 
 const Threats: React.FC = () => {
-  const [selected, setSelected] = useState<ThreatScore | null>(null);
+  const [selected, setSelected] = useState<ThreatRow | null>(null);
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
-  const [sortKey, setSortKey] = useState('score');
+  const [sortKey, setSortKey] = useState<SortKey>('score');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
-  const filtered = useMemo(() => {
-    let data = [...mockAlerts];
-    if (severity !== 'all') data = data.filter((a) => a.level === severity);
-    if (search) {
-      const q = search.toLowerCase();
-      data = data.filter((a) =>
-        a.entity.toLowerCase().includes(q) ||
-        a.indicators.some((ind) => ind.toLowerCase().includes(q)) ||
-        a.mitre_techniques.some((t) => t.toLowerCase().includes(q))
-      );
-    }
-    return data;
-  }, [search, severity]);
+  const query = useDebouncedSearch(search);
+  const params = new URLSearchParams({
+    search: query, sort: sortKey, direction: sortDir, limit: String(pageSize), offset: String((page - 1) * pageSize),
+  });
+  if (severity !== 'all') params.set('threat_level', severity);
+  const results = useQuery({
+    queryKey: ['workbench-threats', params.toString()],
+    queryFn: () => workbenchGet<ThreatList>(`/analysis/threats?${params}`),
+  });
+  const threats = results.data?.threats ?? [];
+  const total = results.data?.total ?? 0;
+  const totalPages = Math.min(Math.ceil(total / pageSize), Math.floor(100000 / pageSize) + 1);
 
-  const sorted = useMemo(() => {
-    const arr = [...filtered];
-    arr.sort((a, b) => {
-      let va: string | number, vb: string | number;
-      switch (sortKey) {
-        case 'entity': va = a.entity; vb = b.entity; break;
-        case 'level': va = SEVERITY_ORDER[a.level as string] ?? 5; vb = SEVERITY_ORDER[b.level as string] ?? 5; break;
-        case 'score': va = a.score; vb = b.score; break;
-        case 'confidence': va = a.confidence; vb = b.confidence; break;
-        case 'last_seen': va = a.last_seen; vb = b.last_seen; break;
-        default: va = a.score; vb = b.score;
-      }
-      if (typeof va === 'number' && typeof vb === 'number') return sortDir === 'asc' ? va - vb : vb - va;
-      return sortDir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
-    });
-    return arr;
-  }, [filtered, sortKey, sortDir]);
-
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const paged = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-
-  const handleSort = (key: string) => {
+  const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => d === 'asc' ? 'desc' : 'asc');
     else { setSortKey(key); setSortDir('desc'); }
+    setPage(1);
   };
 
   const SortIcon: React.FC<{ col: string }> = ({ col }) => {
@@ -251,7 +245,7 @@ const Threats: React.FC = () => {
       <div style={{ marginBottom: 24 }}>
         <h1 className="v3-heading" style={{ fontSize: 22, margin: 0 }}>Threat Analysis</h1>
         <p className="v3-text-secondary" style={{ fontSize: 13, marginTop: 4 }}>
-          Unified threat scores with MITRE ATT&CK mapping · {sorted.length} threats
+          Unified threat scores with MITRE ATT&CK mapping · {total.toLocaleString()} threats
         </p>
       </div>
 
@@ -276,7 +270,7 @@ const Threats: React.FC = () => {
             <input
               className="v3-input" style={{ width: '100%', paddingLeft: 32 }}
               placeholder="Search entity, indicator, technique…"
-              value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              maxLength={256} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -319,20 +313,22 @@ const Threats: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 ? (
+              {results.isPending || results.isError || threats.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', padding: '32px 16px', color: '#94A3B8' }}>
-                    No threats match your filters.
+                    {results.isPending ? <span role="status">Loading threats...</span> :
+                      results.isError ? <span role="alert">Could not load threats.</span> :
+                        'No threats match your filters.'}
                   </td>
                 </tr>
               ) : (
-                paged.map((a, i) => (
-                  <tr key={i} style={{ cursor: 'pointer' }} onClick={() => setSelected(a)}>
+                threats.map((a) => (
+                  <tr key={a.entity} style={{ cursor: 'pointer' }} onClick={() => setSelected(a)}>
                     <td><span className={`v3-badge ${a.level}`}>{a.level}</span></td>
                     <td className="mono">{a.entity}</td>
                     <td>
                       <span className="v3-score-badge" style={{ background: severityBg(a.level as string), color: severityColor(a.level as string) }}>
-                        {a.score}
+                        {Math.round(a.score * 100)}
                       </span>
                     </td>
                     <td style={{ color: '#64748B', fontSize: 12 }}>{(a.confidence * 100).toFixed(0)}%</td>
@@ -344,7 +340,7 @@ const Threats: React.FC = () => {
                       </div>
                     </td>
                     <td style={{ color: '#64748B', fontSize: 12 }}>
-                      {format(new Date(a.last_seen * 1000), 'MMM d, HH:mm')}
+                      {a.last_seen > 0 ? format(new Date(a.last_seen * 1000), 'MMM d, HH:mm') : 'N/A'}
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <AddToCase
@@ -367,12 +363,12 @@ const Threats: React.FC = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
             padding: '10px 16px', borderTop: '1px solid #E2E8F0', fontSize: 12, color: '#64748B',
           }}>
-            <span>{sorted.length} threats · Page {currentPage} of {totalPages}</span>
+            <span>{total.toLocaleString()} threats · Page {page} of {totalPages}</span>
             <div style={{ display: 'flex', gap: 4 }}>
-              <button className="v3-btn v3-btn-outline" style={{ padding: '4px 8px' }} disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
+              <button className="v3-btn v3-btn-outline" style={{ padding: '4px 8px' }} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 <ChevronLeft size={14} />
               </button>
-              <button className="v3-btn v3-btn-outline" style={{ padding: '4px 8px' }} disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+              <button className="v3-btn v3-btn-outline" style={{ padding: '4px 8px' }} disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                 <ChevronRight size={14} />
               </button>
             </div>
