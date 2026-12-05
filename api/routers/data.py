@@ -19,7 +19,8 @@ from api.dependencies.auth import api_key_auth
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-SEVERITY_ORDER = {level: index for index, level in enumerate(ThreatLevel)}
+# Higher is more severe, so a descending sort lists critical first.
+SEVERITY_RANK = {level: len(ThreatLevel) - index for index, level in enumerate(ThreatLevel)}
 
 
 class ConnectionsResponse(BaseModel):
@@ -84,7 +85,7 @@ def _correlate_connections(
         ]
 
     sort_keys = {
-        "level": lambda row: SEVERITY_ORDER[row[1].level],
+        "level": lambda row: SEVERITY_RANK[row[1].level],
         "entity": lambda row: (row[0].src_ip, row[0].dst_ip),
         "score": lambda row: row[1].score,
         "occurrences": lambda row: row[1].detection_count,

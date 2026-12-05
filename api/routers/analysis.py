@@ -13,7 +13,8 @@ from api.services.log_store import LogStore
 from api.dependencies.auth import api_key_auth
 
 router = APIRouter()
-SEVERITY_ORDER = {level: index for index, level in enumerate(ThreatLevel)}
+# Higher is more severe, so a descending sort lists critical first.
+SEVERITY_RANK = {level: len(ThreatLevel) - index for index, level in enumerate(ThreatLevel)}
 
 # Dependency to get log store instance
 _log_store_instance: Optional[LogStore] = None
@@ -154,7 +155,7 @@ async def get_threat_scores(
 
     sort_keys = {
         "entity": lambda profile: profile.ip,
-        "level": lambda profile: SEVERITY_ORDER[profile.threat_level],
+        "level": lambda profile: SEVERITY_RANK[profile.threat_level],
         "score": lambda profile: profile.score,
         "confidence": lambda profile: profile.confidence,
         "last_seen": lambda profile: profile.last_seen,
@@ -276,7 +277,7 @@ async def get_threat_indicators(
 
     # The engine stores indicator confidence in its context.
     all_indicators.sort(key=lambda indicator: (
-        SEVERITY_ORDER[indicator.severity],
+        -SEVERITY_RANK[indicator.severity],
         -float(indicator.context.get("confidence", "0")),
     ))
 

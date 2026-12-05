@@ -109,3 +109,24 @@ def test_beacon_search_matches_before_limit(monkeypatch):
     result = client.get("/api/v1/hunt/beacons", params={"search": "8443", "min_score": 0, "limit": 1}).json()
     assert result["total"] == 1
     assert [beacon["dst_port"] for beacon in result["beacons"]] == [8443]
+
+
+def test_level_sort_descending_lists_most_severe_first(monkeypatch):
+    monkeypatch.setattr(settings, "api_key", None)
+    profiles = {
+        ip: HostThreatProfile(ip=ip, score=0.5, threat_level=level, confidence=0.5)
+        for ip, level in [
+            ("192.0.2.1", ThreatLevel.LOW),
+            ("192.0.2.2", ThreatLevel.CRITICAL),
+            ("192.0.2.3", ThreatLevel.INFO),
+            ("192.0.2.4", ThreatLevel.HIGH),
+        ]
+    }
+    monkeypatch.setattr(analysis.UnifiedThreatEngine, "analyze_all", lambda self: profiles)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+
+    desc = client.get("/api/v1/analysis/threats", params={"sort": "level", "direction": "desc"}).json()
+    assert [t["level"] for t in desc["threats"]] == ["critical", "high", "low", "info"]
+
+    asc = client.get("/api/v1/analysis/threats", params={"sort": "level", "direction": "asc"}).json()
+    assert [t["level"] for t in asc["threats"]] == ["info", "low", "high", "critical"]
