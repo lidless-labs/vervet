@@ -22,30 +22,33 @@ class DemoDataService:
 
     def load_into_store(self, store: LogStore) -> dict[str, Any]:
         """Load conn/dns logs into the global store for demo mode."""
-        store.clear()
+        connections = []
+        dns_queries = []
         file_count = 0
 
         conn_path = self.data_dir / "conn.log"
         if conn_path.exists():
-            for entry in ZeekParser.parse_file(conn_path, log_type="conn"):
-                store._add_connection(normalize_zeek_conn(entry))
+            connections = [
+                normalize_zeek_conn(entry)
+                for entry in ZeekParser.parse_file(conn_path, log_type="conn")
+            ]
             file_count += 1
 
         dns_path = self.data_dir / "dns.log"
         if dns_path.exists():
-            for entry in ZeekParser.parse_file(dns_path, log_type="dns"):
-                store._add_dns_query(normalize_zeek_dns(entry))
+            dns_queries = [
+                normalize_zeek_dns(entry)
+                for entry in ZeekParser.parse_file(dns_path, log_type="dns")
+            ]
             file_count += 1
 
-        store.file_count = file_count
-        store.total_records = len(store.connections) + len(store.dns_queries) + len(store.alerts)
-
+        store.replace_logs(connections, dns_queries, [], file_count=file_count)
         return {
-            "file_count": store.file_count,
-            "record_count": store.total_records,
-            "connections": len(store.connections),
-            "dns_queries": len(store.dns_queries),
-            "alerts": len(store.alerts),
+            "file_count": file_count,
+            "record_count": len(connections) + len(dns_queries),
+            "connections": len(connections),
+            "dns_queries": len(dns_queries),
+            "alerts": 0,
         }
 
     def read_json_lines(self, filename: str) -> list[dict[str, Any]]:

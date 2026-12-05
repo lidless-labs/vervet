@@ -233,7 +233,7 @@ async def ingest_directory(
         logger.info(f"Starting directory ingestion: {validated_path}")
 
         # Load directory
-        stats = log_store.load_directory(str(validated_path))
+        stats = await run_in_threadpool(log_store.load_directory, str(validated_path))
 
         logger.info(f"Ingestion complete: {stats}")
 

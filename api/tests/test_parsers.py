@@ -5,6 +5,8 @@ Tests parsing, validation, and error handling with fixture data.
 import pytest
 from pathlib import Path
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 from api.parsers.zeek_parser import ZeekParser
 from api.parsers.suricata_parser import SuricataParser
@@ -337,6 +339,61 @@ class TestIntegration:
             test_ip = store.connections[0].src_ip
             filtered = store.get_connections(src_ip=test_ip)
             assert all(c.src_ip == test_ip for c in filtered)
+
+
+def test_directory_reload_publishes_only_complete_dataset(monkeypatch, tmp_path):
+    from api.services.log_store import LogStore
+
+    conn_path = tmp_path / "conn.log"
+    conn_path.touch()
+    first_yielded = Event()
+    resume = Event()
+    source = "192.0.2.10"
+
+    def entries(prefix, count):
+        return [
+            ConnLog.model_validate({
+                "ts": 1704000000,
+                "uid": f"{prefix}-{i}",
+                "id_orig_h": source,
+                "id_orig_p": 12345,
+                "id_resp_h": "192.0.2.20",
+                "id_resp_p": 443,
+                "proto": "tcp",
+            })
+            for i in range(count)
+        ]
+
+    dataset_a = entries("a", 3)
+    dataset_b = entries("b", 2)
+    monkeypatch.setattr(ZeekParser, "parse_file", lambda *_args, **_kwargs: iter(dataset_a))
+    store = LogStore()
+    store.load_directory(tmp_path)
+    previous = store.connections
+    generation = store.generation
+
+    def blocked_parse(*_args, **_kwargs):
+        yield dataset_b[0]
+        first_yielded.set()
+        assert resume.wait(timeout=5), "test did not release the parser"
+        yield dataset_b[1]
+
+    monkeypatch.setattr(ZeekParser, "parse_file", blocked_parse)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reload = pool.submit(store.load_directory, tmp_path)
+        try:
+            assert first_yielded.wait(timeout=5), "reload did not reach the first record"
+            assert len(store.connections) == len(dataset_a)
+            assert [c.uid for c in store.get_connections(src_ip=source)] == [c.uid for c in dataset_a]
+            assert store.generation == generation
+        finally:
+            resume.set()
+        assert reload.result(timeout=5)["record_count"] == len(dataset_b)
+
+    assert [c.uid for c in previous] == [c.uid for c in dataset_a]
+    assert [c.uid for c in store.connections] == [c.uid for c in dataset_b]
+    assert [c.uid for c in store.get_connections(src_ip=source)] == [c.uid for c in dataset_b]
+    assert store.generation == generation + 1
 
 
 if __name__ == "__main__":

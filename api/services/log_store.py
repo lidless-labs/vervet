@@ -9,6 +9,7 @@ from threading import RLock
 from typing import TYPE_CHECKING, Optional, Union
 from datetime import datetime
 from collections import defaultdict
+from itertools import chain
 import logging
 
 from api.parsers.zeek_parser import ZeekParser
@@ -64,21 +65,8 @@ class LogStore:
 
     def clear(self):
         """Clear all stored logs."""
-        with self._data_lock:
-            self._generation += 1
-            self._threat_analysis = None
-            self.connections.clear()
-            self.dns_queries.clear()
-            self.alerts.clear()
-            self._src_ip_index.clear()
-            self._dst_ip_index.clear()
-
-            self.file_count = 0
-            self.total_records = 0
-            self.min_timestamp = None
-            self.max_timestamp = None
-
-            logger.info("Log store cleared")
+        self._publish_logs([], [], [], file_count=0)
+        logger.info("Log store cleared")
 
     def load_directory(self, directory_path: Union[str, Path]) -> dict:
         """
@@ -95,25 +83,7 @@ class LogStore:
             - unique_src_ips: Number of unique source IPs
             - unique_dst_ips: Number of unique destination IPs
         """
-        with self._data_lock:
-            return self._load_directory(Path(directory_path))
-
-    def replace_logs(
-        self, connections: list[Connection], dns_queries: list[DnsQuery], alerts: list[Alert]
-    ) -> None:
-        """Replace stored records with a single parsed file."""
-        with self._data_lock:
-            self.clear()
-            for conn in connections:
-                self._add_connection(conn)
-            for query in dns_queries:
-                self._add_dns_query(query)
-            for alert in alerts:
-                self._add_alert(alert)
-            self.file_count = 1
-            self.total_records = len(connections) + len(dns_queries) + len(alerts)
-
-    def _load_directory(self, directory_path: Path) -> dict:
+        directory_path = Path(directory_path)
         if not directory_path.exists():
             raise FileNotFoundError(f"Directory not found: {directory_path}")
 
@@ -122,11 +92,10 @@ class LogStore:
 
         logger.info(f"Loading logs from directory: {directory_path}")
 
-        # Clear existing data
-        self.clear()
-
+        connections: list[Connection] = []
+        dns_queries: list[DnsQuery] = []
+        alerts: list[Alert] = []
         files_processed = 0
-        records_loaded = 0
 
         # Find all log files
         zeek_files = list(directory_path.glob("*.log.json")) + list(directory_path.glob("*.log"))
@@ -140,14 +109,12 @@ class LogStore:
                 if log_type == "conn":
                     for entry in ZeekParser.parse_file(file_path, log_type="conn"):
                         conn = normalize_zeek_conn(entry)
-                        self._add_connection(conn)
-                        records_loaded += 1
+                        connections.append(conn)
 
                 elif log_type == "dns":
                     for entry in ZeekParser.parse_file(file_path, log_type="dns"):
                         query = normalize_zeek_dns(entry)
-                        self._add_dns_query(query)
-                        records_loaded += 1
+                        dns_queries.append(query)
 
                 # Other Zeek log types can be added here as needed
                 else:
@@ -167,18 +134,15 @@ class LogStore:
                 for entry in SuricataParser.parse_file(file_path):
                     if isinstance(entry, SuricataFlow):
                         conn = normalize_suricata_flow(entry)
-                        self._add_connection(conn)
-                        records_loaded += 1
+                        connections.append(conn)
 
                     elif isinstance(entry, SuricataDns):
                         query = normalize_suricata_dns(entry)
-                        self._add_dns_query(query)
-                        records_loaded += 1
+                        dns_queries.append(query)
 
                     elif isinstance(entry, SuricataAlert):
                         alert = normalize_suricata_alert(entry)
-                        self._add_alert(alert)
-                        records_loaded += 1
+                        alerts.append(alert)
 
                 files_processed += 1
                 logger.info(f"Loaded {file_path.name}: suricata")
@@ -187,55 +151,103 @@ class LogStore:
                 logger.error(f"Error loading {file_path}: {e}")
                 continue
 
-        self.file_count = files_processed
-        self.total_records = records_loaded
-
+        stats = self._publish_logs(connections, dns_queries, alerts, file_count=files_processed)
         logger.info(
-            f"Loaded {files_processed} files, {records_loaded} records. "
-            f"Time range: {self.min_timestamp} to {self.max_timestamp}"
+            "Loaded %s files, %s records. Time range: %s to %s",
+            files_processed, stats["record_count"], *stats["time_range"],
         )
+        return stats
+
+    def replace_logs(
+        self,
+        connections: list[Connection],
+        dns_queries: list[DnsQuery],
+        alerts: list[Alert],
+        *,
+        file_count: int = 1,
+    ) -> None:
+        """Replace stored records with parsed logs."""
+        self._publish_logs(list(connections), list(dns_queries), list(alerts), file_count=file_count)
+
+    def _publish_logs(
+        self,
+        connections: list[Connection],
+        dns_queries: list[DnsQuery],
+        alerts: list[Alert],
+        *,
+        file_count: int,
+    ) -> dict:
+        """Index a fresh dataset and publish it in one locked update."""
+        src_ip_index: dict[str, list[int]] = defaultdict(list)
+        dst_ip_index: dict[str, list[int]] = defaultdict(list)
+        for index, conn in enumerate(connections):
+            src_ip_index[conn.src_ip].append(index)
+            dst_ip_index[conn.dst_ip].append(index)
+
+        min_timestamp = max_timestamp = None
+        for record in chain(connections, dns_queries, alerts):
+            timestamp = record.timestamp
+            if min_timestamp is None or timestamp < min_timestamp:
+                min_timestamp = timestamp
+            if max_timestamp is None or timestamp > max_timestamp:
+                max_timestamp = timestamp
+
+        record_count = len(connections) + len(dns_queries) + len(alerts)
+        with self._data_lock:
+            self.connections = connections
+            self.dns_queries = dns_queries
+            self.alerts = alerts
+            self._src_ip_index = src_ip_index
+            self._dst_ip_index = dst_ip_index
+            self.file_count = file_count
+            self.total_records = record_count
+            self.min_timestamp = min_timestamp
+            self.max_timestamp = max_timestamp
+            self._generation += 1
+            self._threat_analysis = None
 
         return {
-            "file_count": files_processed,
-            "record_count": records_loaded,
+            "file_count": file_count,
+            "record_count": record_count,
             "time_range": (
-                self.min_timestamp.isoformat() if self.min_timestamp else None,
-                self.max_timestamp.isoformat() if self.max_timestamp else None,
+                min_timestamp.isoformat() if min_timestamp else None,
+                max_timestamp.isoformat() if max_timestamp else None,
             ),
-            "unique_src_ips": len(self._src_ip_index),
-            "unique_dst_ips": len(self._dst_ip_index),
-            "connections": len(self.connections),
-            "dns_queries": len(self.dns_queries),
-            "alerts": len(self.alerts),
+            "unique_src_ips": len(src_ip_index),
+            "unique_dst_ips": len(dst_ip_index),
+            "connections": len(connections),
+            "dns_queries": len(dns_queries),
+            "alerts": len(alerts),
         }
 
     def _add_connection(self, conn: Connection):
         """Add connection to store and update indices."""
         with self._data_lock:
-            self._generation += 1
-            idx = len(self.connections)
-            self.connections.append(conn)
-
-            # Update IP indices
-            self._src_ip_index[conn.src_ip].append(idx)
-            self._dst_ip_index[conn.dst_ip].append(idx)
-
-            # Update timestamp range
+            index = len(self.connections)
+            src_indices = self._src_ip_index.get(conn.src_ip, [])
+            dst_indices = self._dst_ip_index.get(conn.dst_ip, [])
             self._update_time_range(conn.timestamp)
+            self.connections = [*self.connections, conn]
+            self._src_ip_index = {**self._src_ip_index, conn.src_ip: [*src_indices, index]}
+            self._dst_ip_index = {**self._dst_ip_index, conn.dst_ip: [*dst_indices, index]}
+            self._generation += 1
+            self._threat_analysis = None
 
     def _add_dns_query(self, query: DnsQuery):
         """Add DNS query to store."""
         with self._data_lock:
-            self._generation += 1
-            self.dns_queries.append(query)
             self._update_time_range(query.timestamp)
+            self.dns_queries = [*self.dns_queries, query]
+            self._generation += 1
+            self._threat_analysis = None
 
     def _add_alert(self, alert: Alert):
         """Add alert to store."""
         with self._data_lock:
-            self._generation += 1
-            self.alerts.append(alert)
             self._update_time_range(alert.timestamp)
+            self.alerts = [*self.alerts, alert]
+            self._generation += 1
+            self._threat_analysis = None
 
     def _update_time_range(self, timestamp: datetime):
         """Update min/max timestamp range."""
@@ -275,16 +287,21 @@ class LogStore:
         Returns:
             List of matching connections
         """
+        with self._data_lock:
+            connections = self.connections
+            src_ip_index = self._src_ip_index
+            dst_ip_index = self._dst_ip_index
+
         # Use IP index for fast lookup if available
         if src_ip and not any([dst_ip, port, proto, service, min_duration, time_start, time_end]):
-            indices = self._src_ip_index.get(src_ip, [])
-            results = [self.connections[i] for i in indices]
+            indices = src_ip_index.get(src_ip, [])
+            results = [connections[i] for i in indices]
         elif dst_ip and not any([src_ip, port, proto, service, min_duration, time_start, time_end]):
-            indices = self._dst_ip_index.get(dst_ip, [])
-            results = [self.connections[i] for i in indices]
+            indices = dst_ip_index.get(dst_ip, [])
+            results = [connections[i] for i in indices]
         else:
             # Full scan with filters
-            results = self.connections
+            results = connections
 
             if src_ip:
                 results = [c for c in results if c.src_ip == src_ip]
@@ -332,7 +349,8 @@ class LogStore:
         Returns:
             List of matching DNS queries
         """
-        results = self.dns_queries
+        with self._data_lock:
+            results = self.dns_queries
 
         if src_ip:
             results = [q for q in results if q.src_ip == src_ip]
@@ -368,7 +386,8 @@ class LogStore:
         Returns:
             List of matching alerts
         """
-        results = self.alerts
+        with self._data_lock:
+            results = self.alerts
 
         if severity is not None:
             results = [a for a in results if a.severity == severity]
@@ -390,7 +409,8 @@ class LogStore:
         Returns:
             Tuple of (min_timestamp, max_timestamp)
         """
-        return (self.min_timestamp, self.max_timestamp)
+        with self._data_lock:
+            return (self.min_timestamp, self.max_timestamp)
 
     def get_unique_ips(self) -> dict[str, list[str]]:
         """
@@ -399,9 +419,12 @@ class LogStore:
         Returns:
             Dictionary with 'sources' and 'destinations' lists
         """
+        with self._data_lock:
+            src_ip_index = self._src_ip_index
+            dst_ip_index = self._dst_ip_index
         return {
-            "sources": list(self._src_ip_index.keys()),
-            "destinations": list(self._dst_ip_index.keys()),
+            "sources": list(src_ip_index),
+            "destinations": list(dst_ip_index),
         }
 
 
