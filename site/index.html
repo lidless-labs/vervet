@@ -3,12 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vervet - see the threats hiding in your network logs</title>
-<meta name="description" content="Vervet reads your Zeek and Suricata logs and tells you which hosts are compromised and why. Beaconing, DNS tunneling, lateral movement, explainable scoring, MITRE ATT&CK mapping. Open source, runs on your hardware.">
-<meta property="og:title" content="Vervet">
-<meta property="og:description" content="Network threat hunting for Zeek and Suricata logs. Explainable per-host risk scores with evidence chains and MITRE ATT&CK mapping. Reads your logs, never touches your network.">
-<meta property="og:url" content="https://vervet.dev">
+<title>Vervet: Zeek &amp; Suricata Threat Hunting Engine</title>
+<meta name="description" content="Hunt threats in Zeek and Suricata logs with Vervet. Score host risk, detect beaconing, DNS tunneling and lateral movement, and trace evidence to MITRE ATT&amp;CK.">
+<link rel="canonical" href="https://vervet.dev/">
+<link rel="alternate" type="text/plain" href="https://vervet.dev/llms.txt">
+<meta property="og:title" content="Vervet: Zeek &amp; Suricata Threat Hunting Engine">
+<meta property="og:description" content="Hunt threats in Zeek and Suricata logs with Vervet. Score host risk, detect beaconing, DNS tunneling and lateral movement, and trace evidence to MITRE ATT&amp;CK.">
+<meta property="og:url" content="https://vervet.dev/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Vervet">
+<meta property="og:image" content="https://raw.githubusercontent.com/lidless-labs/vervet/main/docs/assets/vervet-social-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="2048">
+<meta property="og:image:height" content="878">
+<meta property="og:image:alt" content="Vervet network threat hunting preview">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@solomonneas">
+<meta name="twitter:creator" content="@solomonneas">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://lidless.dev/#organization",
+      "name": "Lidless Labs",
+      "url": "https://lidless.dev",
+      "sameAs": [
+        "https://github.com/lidless-labs"
+      ]
+    },
+    {
+      "@type": [
+        "SoftwareApplication",
+        "SoftwareSourceCode"
+      ],
+      "@id": "https://vervet.dev/#software",
+      "name": "Vervet",
+      "url": "https://vervet.dev/",
+      "description": "Hunt threats in Zeek and Suricata logs with Vervet. Score host risk, detect beaconing, DNS tunneling and lateral movement, and trace evidence to MITRE ATT&CK.",
+      "publisher": {
+        "@id": "https://lidless.dev/#organization"
+      },
+      "codeRepository": "https://github.com/lidless-labs/vervet",
+      "license": "https://opensource.org/licenses/Apache-2.0",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Linux, macOS",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Zeek connection and DNS log ingestion and Suricata EVE JSON ingestion",
+        "Periodic beaconing, DNS tunneling and lateral movement detection",
+        "Explainable per-host risk scoring",
+        "Detection evidence chains with MITRE ATT&CK technique mappings",
+        "Local analysis of archived logs"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://vervet.dev/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How does Vervet hunt threats in Zeek and Suricata logs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Vervet correlates Zeek connection and DNS logs with Suricata EVE JSON events. It flags patterns such as periodic beaconing, DNS tunneling and lateral movement, then ranks hosts by risk."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Vervet analyze archived network logs offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Vervet can analyze archived logs locally from a read-only directory after installation. Analysis uses existing logs and can run with external integrations disabled."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Vervet map findings to MITRE ATT&CK?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Vervet lists the detections that contributed to each host's risk score and maps applicable findings to ATT&CK technique IDs. A DNS tunneling finding can map to T1071.004 (DNS)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Vervet differ from RITA and Arkime?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Vervet combines Zeek and Suricata findings into per-host risk scores with evidence chains. RITA focuses on command-and-control detection in Zeek logs. Arkime indexes network sessions and can store full packet captures."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B0F14'/%3E%3Ccircle cx='8' cy='10' r='2.4' fill='%234FB3FF'/%3E%3Ccircle cx='22' cy='7' r='2.4' fill='%234FB3FF'/%3E%3Ccircle cx='24' cy='22' r='3' fill='%23E74C3C'/%3E%3Cpath d='M8 10l14-3M8 10l16 12' stroke='%238B98A5' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
