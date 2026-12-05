@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from typing import Annotated
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 
 from api.dependencies.auth import api_key_auth
 
@@ -26,7 +27,7 @@ async def import_sigma(file: UploadFile = File(...), _: Annotated[str, Depends(a
     content = raw.decode("utf-8", errors="ignore")
     rule_payload = convert_sigma_yaml(content, source=f"sigma:{file.filename}")
     try:
-        parsed = rule_engine.create_rule(rule_payload)
+        parsed = await run_in_threadpool(rule_engine.create_rule, rule_payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=f"{file.filename}: {exc}") from exc
     return {"imported": True, "rule": parsed.model_dump()}
@@ -46,7 +47,7 @@ async def import_sigma_batch(files: list[UploadFile] = File(...), _: Annotated[s
     skipped = []
     for (filename, _content), payload in zip(sigma_files, converted, strict=True):
         try:
-            rule = rule_engine.create_rule(payload)
+            rule = await run_in_threadpool(rule_engine.create_rule, payload)
         except ValueError as exc:
             skipped.append({"filename": filename, "reason": str(exc)})
         else:

@@ -9,12 +9,12 @@ router = APIRouter()
 
 
 @router.get("")
-async def list_rules():
+def list_rules():
     return {"rules": [r.model_dump() for r in rule_engine.list_rules()]}
 
 
 @router.post("")
-async def create_rule(payload: RuleCreate, _: Annotated[str, Depends(api_key_auth)] = ""):
+def create_rule(payload: RuleCreate, _: Annotated[str, Depends(api_key_auth)] = ""):
     try:
         rule = rule_engine.create_rule(payload)
         return rule.model_dump()
@@ -23,7 +23,7 @@ async def create_rule(payload: RuleCreate, _: Annotated[str, Depends(api_key_aut
 
 
 @router.put("/{rule_id}")
-async def update_rule(rule_id: str, payload: RuleUpdate, _: Annotated[str, Depends(api_key_auth)] = ""):
+def update_rule(rule_id: str, payload: RuleUpdate, _: Annotated[str, Depends(api_key_auth)] = ""):
     try:
         rule = rule_engine.update_rule(rule_id, payload)
     except ValueError as exc:
@@ -35,7 +35,7 @@ async def update_rule(rule_id: str, payload: RuleUpdate, _: Annotated[str, Depen
 
 
 @router.delete("/{rule_id}")
-async def delete_rule(rule_id: str, _: Annotated[str, Depends(api_key_auth)] = ""):
+def delete_rule(rule_id: str, _: Annotated[str, Depends(api_key_auth)] = ""):
     if not rule_engine.delete_rule(rule_id):
         raise HTTPException(status_code=404, detail="Rule not found")
     return {"deleted": True}
