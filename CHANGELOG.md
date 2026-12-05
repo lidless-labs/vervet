@@ -89,12 +89,15 @@ All notable changes to Vervet are documented here. This project adheres to
   received the web app's HTML, and showed empty results.
 - Publish each log reload as one complete dataset. Requests that overlap an
   ingest see the previous data until the new data is fully parsed, instead of
-  an empty or partial store. Directory ingest parses off the event loop, and
-  live-ingested records count toward `/api/v1/ingest/status`.
+  an empty or partial store. Records from live ingest that arrive while a
+  directory or PCAP reload is parsing are kept in the new dataset. Directory
+  ingest parses off the event loop, and live-ingested records count toward
+  `/api/v1/ingest/status`, which now reads all its fields from one snapshot.
 - Stop showing generated detections outside demo mode. Lateral Movement
   analyzes ingested connections. HTTP Analysis and TLS Intel show an empty
   state in live mode because ingest does not yet store HTTP or TLS records, and
-  their demo data stays the same across reloads.
+  their demo data stays the same across reloads. A failed request shows an
+  error instead of the empty state.
 - Give the four icon-only close buttons accessible names.
 
 ## [0.1.0] - 2026-06-10
