@@ -15,7 +15,7 @@
     "lucide-react": "^0.312.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.21.3",
+    "react-router-dom": "7.18.6",
     "recharts": "^2.15.4"
   },
   "overrides": {

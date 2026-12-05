@@ -7,6 +7,13 @@ All notable changes to Vervet are documented here. This project adheres to
 
 ### Security
 
+- Pin GitHub Actions to release commit SHAs and limit CI tokens to read access
+  for repository contents. Schedule weekly Dependabot updates for Python, npm,
+  GitHub Actions, and Docker base images, with minor and patch updates grouped by ecosystem.
+  Fail frontend CI on high or critical npm advisories in production
+  dependencies.
+- Update frontend dependencies to address npm advisories, including a move to
+  React Router 7 for fixes unavailable in version 6.
 - Use `regex==2026.11.15` to limit each rule regex search to 250 ms.
   Cap nested repeat expansion at 1,000 per atom and new or updated condition
   lists at 20 regex conditions per rule. Disable each pattern for the rest of
@@ -32,6 +39,8 @@ All notable changes to Vervet are documented here. This project adheres to
   lists each rejected file under `skipped`.
 
 ### Changed
+- Run frontend and MCP CI on Node 22, matching the Docker frontend stage.
+- Install pytest and pytest-asyncio only when using the test requirements.
 - Refresh the Python dependency pins for Python 3.12, including FastAPI,
   multipart parsing, Pydantic, Uvicorn, NumPy 2, pandas 3, dateutil 3,
   xhtml2pdf, and the test dependencies. Keep the API manifest in sync.

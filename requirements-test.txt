@@ -1,5 +1,9 @@
 -r requirements.txt
 
+# Backend tests
+pytest==9.1.1
+pytest-asyncio==1.4.0
+
 # Evidence-record schema validation (test-only)
 jsonschema==4.26.0
 

@@ -89,7 +89,7 @@ install: install-backend install-frontend
 
 install-backend:
 	@echo "Installing Python dependencies..."
-	pip install -r requirements.txt
+	pip install -r requirements-test.txt
 	@echo "✓ Backend dependencies installed"
 
 install-frontend:
