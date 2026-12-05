@@ -7,7 +7,7 @@ within a configurable time window (default 5 min gap = new session).
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass, field
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 
 from api.services.log_store import LogStore
@@ -47,8 +47,14 @@ class ReconstructedSession:
 
 
 def _epoch(value: Any) -> float:
-    """Convert a datetime or numeric timestamp to epoch seconds."""
+    """Convert a datetime or numeric timestamp to epoch seconds.
+
+    The parsers emit UTC-aware datetimes. A naive datetime is read as UTC
+    rather than server-local time.
+    """
     if isinstance(value, datetime):
+        if value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
         return value.timestamp()
     if value is None:
         return 0.0
@@ -225,13 +231,9 @@ class SessionReconstructor:
 
                 if ip_match and time_match:
                     session.alert_count += 1
-                    # The unified Alert model has top-level fields. Raw Suricata
-                    # records nest them under ``alert``.
-                    nested = getattr(alert, "alert", None)
-                    nested = nested if isinstance(nested, dict) else {}
-                    sig = getattr(alert, "signature", None) or nested.get("signature") or "Unknown alert"
-                    severity = getattr(alert, "severity", None) or nested.get("severity") or 3
-                    category = getattr(alert, "category", None) or nested.get("category") or ""
+                    sig = alert.signature or "Unknown alert"
+                    severity = alert.severity if alert.severity is not None else 3
+                    category = alert.category or ""
                     sev_map = {1: "critical", 2: "high", 3: "medium"}
                     session.events.append(SessionEvent(
                         timestamp=a_ts,

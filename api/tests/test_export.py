@@ -120,6 +120,17 @@ class TestCollectIocsOnDemoData:
         DemoDataService().load_into_store(store)
         monkeypatch.setattr(export, "log_store", store)
 
+        # Precondition: the demo data must still produce a DNS threat with no
+        # domain, or this test no longer covers the original crash.
+        from api.services.unified_threat_engine import UnifiedThreatEngine
+
+        profiles = UnifiedThreatEngine(store).analyze_all()
+        assert any(
+            getattr(t["data"], "domain", "x") is None
+            for p in profiles.values()
+            for t in p.dns_threats
+        )
+
         iocs = export._collect_iocs(min_severity="info")
 
         assert iocs

@@ -205,6 +205,33 @@ class TestUnifiedModels:
         assert dns_events[0].summary == "DNS TXT: c2.example"
         assert dns_events[0].details["query_type"] == "TXT"
 
+    def test_naive_datetime_is_read_as_utc(self):
+        from datetime import datetime, timezone
+
+        from api.services.session_reconstructor import _epoch
+
+        naive = datetime(2026, 1, 1, 12, 0)
+        assert _epoch(naive) == naive.replace(tzinfo=timezone.utc).timestamp()
+
+    def test_alert_severity_zero_is_kept(self):
+        from datetime import timedelta
+
+        from api.parsers.unified import Alert
+
+        store, base = self._store()
+        store.alerts = []
+        store._add_alert(Alert(
+            timestamp=base + timedelta(seconds=90), src_ip="192.0.2.10", src_port=50001,
+            dst_ip="198.51.100.7", dst_port=443, proto="TCP", signature="",
+            signature_id=1, category="", severity=0, action="allowed",
+        ))
+        sessions = SessionReconstructor(store, gap_seconds=300).reconstruct_all()
+
+        alert_events = [e for s in sessions for e in s.events if e.event_type == "alert"]
+        assert len(alert_events) == 1
+        assert alert_events[0].summary == "Unknown alert"
+        assert alert_events[0].details["severity"] == 0
+
     def test_alert_uses_top_level_fields(self):
         store, _ = self._store()
         sessions = SessionReconstructor(store, gap_seconds=300).reconstruct_all()
