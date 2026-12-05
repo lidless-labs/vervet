@@ -497,8 +497,6 @@ class TestUnifiedThreatEngine:
                 assert profile.score < 0.5
 
 
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
 
 
 def test_analysis_cache_is_shared_and_defends_against_result_mutation(monkeypatch):
@@ -576,3 +574,7 @@ def test_analysis_cache_invalidates_on_store_mutations_and_reload(monkeypatch, t
     assert store.generation > previous
     assert set(engine.analyze_all()) == {"192.0.2.20"}
     assert calls == 6
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

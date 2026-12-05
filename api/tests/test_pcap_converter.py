@@ -161,12 +161,15 @@ def test_tshark_reader_kills_and_reaps_timed_out_process(tmp_path):
         "import os, sys, time\n"
         "from pathlib import Path\n"
         "Path(sys.argv[1]).write_text(str(os.getpid()))\n"
+        "print('stalled reading capture', file=sys.stderr, flush=True)\n"
         "time.sleep(30)\n",
         encoding="utf-8",
     )
 
-    with pytest.raises(subprocess.TimeoutExpired):
+    with pytest.raises(subprocess.TimeoutExpired) as timeout:
         _stream_tshark([sys.executable, str(script), str(pid_file)], convert_tshark_fields, monotonic() + 1)
+    # tshark's own diagnostic must survive the timeout.
+    assert "stalled reading capture" in timeout.value.stderr
 
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid_file.read_text()), 0)

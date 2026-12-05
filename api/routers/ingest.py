@@ -48,6 +48,10 @@ def _stream_tshark(command, convert, deadline):
     ) as process:
         timed_out = Event()
 
+        def read_errors():
+            errors.seek(0)
+            return errors.read(TSHARK_STDERR_LIMIT).decode(errors="replace").strip()
+
         def kill_on_timeout():
             if process.poll() is None:
                 timed_out.set()
@@ -64,8 +68,7 @@ def _stream_tshark(command, convert, deadline):
                 deque(process.stdout, maxlen=0)
 
             if process.wait():
-                errors.seek(0)
-                detail = errors.read(TSHARK_STDERR_LIMIT).decode(errors="replace").strip()
+                detail = read_errors()
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"Failed to parse PCAP with tshark: {detail or 'unknown error'}",
@@ -79,7 +82,11 @@ def _stream_tshark(command, convert, deadline):
             if process.poll() is None:
                 process.kill()
             if timed_out.is_set():
-                raise subprocess.TimeoutExpired(command, TSHARK_TIMEOUT)
+                # Keep tshark's diagnostic, which a pending 400 would otherwise carry.
+                detail = read_errors()
+                if detail:
+                    logger.warning("tshark timed out: %s", detail)
+                raise subprocess.TimeoutExpired(command, TSHARK_TIMEOUT, stderr=detail)
 
 
 def _read_pcap(path: Path):
