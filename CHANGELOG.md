@@ -68,6 +68,10 @@ All notable changes to Vervet are documented here. This project adheres to
   batch upload route. Pin Starlette to the version used by these checks.
 
 ### Fixed
+- Tailwind utility classes generate again. The build had run from the
+  repository root, where Tailwind could not find its config or content
+  files, which left 16 pages unstyled. Components written for the removed
+  dark themes now use the light theme.
 - Threats, Beacons, DNS Threats, Connections, and Hunt Results now show analysis
   of the loaded logs in place of built-in sample data.
 - MITRE ATT&CK coverage now includes techniques from DNS threats, not only
