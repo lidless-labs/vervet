@@ -22,7 +22,7 @@ For your own logs, set `VERVET_DEMO_MODE` to `false` in [docker-compose.yml](doc
 
 ### Run from source
 
-Use Python 3.12 and Node.js 20.19+ within the 20.x line or Node.js 22.12+. CI uses Node.js 20 and the Docker frontend build uses Node.js 22. Python dependencies may require a compiler, `pkg-config`, and Cairo headers.
+Use Python 3.12 and Node.js 20.19+ within the 20.x line or Node.js 22.12+. CI and the Docker frontend build use Node.js 22. Python dependencies may require a compiler, `pkg-config`, and Cairo headers.
 
 ```sh
 python3.12 -m venv .venv
