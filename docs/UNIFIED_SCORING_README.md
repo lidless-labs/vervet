@@ -44,7 +44,7 @@ UNIFIED_SCORING_README.md              - This file
 
 ### 1. Install Dependencies
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-test.txt
 ```
 
 ### 2. Run Tests

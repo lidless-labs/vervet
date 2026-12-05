@@ -358,7 +358,8 @@ Core dependencies (see `requirements.txt`):
 - `fastapi==0.159.1` - Web framework
 - `pydantic==2.14.1` - Data validation
 - `python-dateutil==3.0.0` - Timestamp parsing
-- `pytest==9.1.1` - Testing
+
+Test dependencies, including `pytest`, are in `requirements-test.txt`.
 
 ## Implementation Checklist
 
