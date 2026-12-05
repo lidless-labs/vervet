@@ -42,7 +42,7 @@ const IocExport: React.FC<IocExportProps> = ({ className = '', compact = false }
         params.set('types', types.join(','));
       }
 
-      const res = await apiFetchResponse(`${API_BASE}/api/export/iocs?${params}`);
+      const res = await apiFetchResponse(`${API_BASE}/api/v1/export/iocs?${params}`);
       if (!res.ok) throw new Error(`Export failed: ${res.status}`);
 
       const blob = await res.blob();

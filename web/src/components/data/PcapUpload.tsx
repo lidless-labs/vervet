@@ -56,7 +56,7 @@ const PcapUpload: React.FC<PcapUploadProps> = ({ onComplete }) => {
     try {
       const form = new FormData();
       form.append('file', file);
-      const response = await apiFetchResponse(`${API_BASE}/api/ingest/pcap`, { method: 'POST', body: form });
+      const response = await apiFetchResponse(`${API_BASE}/api/v1/ingest/pcap`, { method: 'POST', body: form });
       if (!response.ok) {
         let message = 'Upload failed.';
         try {

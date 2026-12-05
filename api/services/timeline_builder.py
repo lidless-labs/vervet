@@ -183,7 +183,7 @@ def build_timeline(log_store, threat_engine, filters: dict[str, Any] | TimelineF
         t["data"].domain
         for p in profiles.values()
         for t in p.dns_threats
-        if hasattr(t["data"], "domain")
+        if getattr(t["data"], "domain", None)
     }
 
     for dns in log_store.dns_queries:

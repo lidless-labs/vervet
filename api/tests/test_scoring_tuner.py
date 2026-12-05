@@ -75,3 +75,32 @@ class TestDefaultWeights:
     def test_all_defaults_positive(self):
         for v in DEFAULT_WEIGHTS.values():
             assert v > 0
+
+
+class TestRecalculateOnDemoData:
+    """Recalculate scores end to end on the bundled demo dataset."""
+
+    def test_recalculate_reads_detection_score_fields(self, monkeypatch, tmp_path):
+        import asyncio
+
+        from api.routers import scoring
+        from api.services.demo_data import DemoDataService
+        from api.services.log_store import LogStore
+        from api.services.unified_threat_engine import UnifiedThreatEngine
+
+        store = LogStore()
+        DemoDataService().load_into_store(store)
+        monkeypatch.setattr(scoring, "_log_store", store)
+        monkeypatch.setattr(scoring, "WEIGHTS_FILE", str(tmp_path / "weights.json"))
+
+        # Precondition: the demo data has both a beacon and a DNS threat, whose
+        # models use beacon_score and the per-type DNS score fields.
+        profiles = UnifiedThreatEngine(store).analyze_all()
+        assert any(p.beacons for p in profiles.values())
+        assert any(p.dns_threats for p in profiles.values())
+
+        result = asyncio.run(scoring.recalculate_scores())
+
+        components = [t["components"] for t in result["top_threats"]]
+        assert any(c["beacon"] > 0 for c in components)
+        assert any(c["dns_threat"] > 0 for c in components)
