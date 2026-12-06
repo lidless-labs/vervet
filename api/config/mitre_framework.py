@@ -33,6 +33,11 @@ class MitreTechnique:
 
 # MITRE ATT&CK Tactics (focused on network-observable tactics)
 TACTICS: Dict[str, MitreTactic] = {
+    "TA0043": MitreTactic(
+        tactic_id="TA0043",
+        name="Reconnaissance",
+        description="Trying to gather information about your organization"
+    ),
     "TA0001": MitreTactic(
         tactic_id="TA0001",
         name="Initial Access",
@@ -207,11 +212,12 @@ TECHNIQUES: Dict[str, MitreTechnique] = {
         detection="Monitor for network scanning, hostname lookups",
         platforms=["Linux", "Windows", "macOS", "Network"]
     ),
+    # Reconnaissance
     "T1590": MitreTechnique(
         technique_id="T1590",
         name="Gather Victim Network Information",
         description="Adversaries may gather information about the victim's networks",
-        tactics=["TA0001"],
+        tactics=["TA0043"],
         detection="Monitor for network reconnaissance activity",
         platforms=["Network"]
     ),
@@ -219,7 +225,7 @@ TECHNIQUES: Dict[str, MitreTechnique] = {
         technique_id="T1590.002",
         name="DNS",
         description="Adversaries may gather information via DNS enumeration",
-        tactics=["TA0001"],
+        tactics=["TA0043"],
         detection="Monitor for excessive NXDOMAIN responses, unusual query types",
         platforms=["Network"]
     ),

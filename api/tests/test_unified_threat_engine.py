@@ -2,10 +2,18 @@
 Tests for unified threat scoring engine.
 """
 import pytest
+from api.config.mitre_framework import mitre_framework
 from api.services.unified_threat_engine import UnifiedThreatEngine
 from api.services.log_store import LogStore
 from api.parsers.unified import Connection, DnsQuery, Alert
 from api.models.threat import ThreatLevel
+
+
+def test_dns_reconnaissance_tactic():
+    for technique_id in ("T1590", "T1590.002"):
+        tactic, = mitre_framework.get_tactics_for_technique(technique_id)
+        assert tactic.tactic_id == "TA0043"
+    assert mitre_framework.get_all_tactics()[0].tactic_id == "TA0043"
 
 
 def create_test_log_store() -> LogStore:
