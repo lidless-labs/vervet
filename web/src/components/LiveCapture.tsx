@@ -51,13 +51,6 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
   const [maxPackets, setMaxPackets] = useState(10000);
   const [starting, setStarting] = useState(false);
 
-  useEffect(() => {
-    fetchInterfaces();
-    fetchSessions();
-    const interval = setInterval(fetchSessions, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
   const fetchInterfaces = async () => {
     try {
       const res = await apiFetchResponse(`${API_BASE}/api/v1/capture/interfaces`);
@@ -81,6 +74,13 @@ const LiveCapture: React.FC<LiveCaptureProps> = ({ className = '' }) => {
       // The periodic refresh will retry if the session endpoint is temporarily unavailable.
     }
   };
+
+  useEffect(() => {
+    fetchInterfaces();
+    fetchSessions();
+    const interval = setInterval(fetchSessions, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const startCapture = async () => {
     setStarting(true);

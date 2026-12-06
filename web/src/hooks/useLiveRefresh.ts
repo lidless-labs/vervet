@@ -4,7 +4,7 @@ import { apiFetchResponse } from '../api/client';
  * Handles polling, backoff on failures, and event deduplication.
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 const POLL_INTERVAL_MS = 10000; // 10 seconds
@@ -54,7 +54,7 @@ export function useLiveRefresh(initialEnabled: boolean = true): UseLiveRefreshRe
   const [lastError, setLastError] = useState<string | null>(null);
   const [consecutiveFailures, setConsecutiveFailures] = useState<number>(0);
   const [events, setEvents] = useState<LiveEvent[]>([]);
-  const eventIdsRef = useRef<Set<string>>(new Set());
+  const eventIds = useMemo(() => new Set(events.map(event => event.id)), [events]);
 
   const getLatestTimestamp = useCallback((): string | null => {
     if (events.length === 0) return null;
@@ -67,19 +67,14 @@ export function useLiveRefresh(initialEnabled: boolean = true): UseLiveRefreshRe
   const mergeEvents = useCallback((newEvents: LiveEvent[]): void => {
     setEvents(prev => {
       const merged = [...prev];
+      const seenIds = new Set(prev.map(event => event.id));
       for (const event of newEvents) {
-        if (!eventIdsRef.current.has(event.id)) {
-          eventIdsRef.current.add(event.id);
+        if (!seenIds.has(event.id)) {
+          seenIds.add(event.id);
           merged.push(event);
         }
       }
       // Keep only last 500 events to prevent memory bloat
-      if (merged.length > 500) {
-        const toRemove = merged.slice(0, merged.length - 500);
-        for (const e of toRemove) {
-          eventIdsRef.current.delete(e.id);
-        }
-      }
       return merged.slice(-500);
     });
   }, []);
@@ -172,7 +167,7 @@ export function useLiveRefresh(initialEnabled: boolean = true): UseLiveRefreshRe
     lastError,
     consecutiveFailures,
     events,
-    eventIds: eventIdsRef.current,
+    eventIds,
     toggle,
     enable,
     disable,

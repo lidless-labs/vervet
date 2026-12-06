@@ -74,7 +74,7 @@ const Connections: React.FC = () => {
     setPage(1);
   };
 
-  const SortIcon: React.FC<{ col: string }> = ({ col }) => {
+  const renderSortIcon = (col: SortKey) => {
     if (sortKey !== col) return <ChevronsUpDown size={12} style={{ opacity: 0.3 }} />;
     return sortDir === 'asc'
       ? <ChevronUp size={12} style={{ color: '#2563EB' }} />
@@ -153,29 +153,29 @@ const Connections: React.FC = () => {
               <tr>
                 <th className="sortable" onClick={() => handleSort('level')} style={{ width: 90 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Severity <SortIcon col="level" />
+                    Severity {renderSortIcon('level')}
                   </span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('entity')}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Connection <SortIcon col="entity" />
+                    Connection {renderSortIcon('entity')}
                   </span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('score')} style={{ width: 70 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Host Score <SortIcon col="score" />
+                    Host Score {renderSortIcon('score')}
                   </span>
                 </th>
                 <th>Host Indicators</th>
                 <th>Host MITRE</th>
                 <th className="sortable" onClick={() => handleSort('occurrences')} style={{ width: 90 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Host Detections <SortIcon col="occurrences" />
+                    Host Detections {renderSortIcon('occurrences')}
                   </span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('last_seen')} style={{ width: 130 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Seen <SortIcon col="last_seen" />
+                    Seen {renderSortIcon('last_seen')}
                   </span>
                 </th>
                 <th style={{ width: 120 }}>Case</th>

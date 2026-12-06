@@ -53,8 +53,9 @@ jobs:
           cache: npm
       - name: Install deps
         run: npm ci
-      # Production dependencies only. Dev tooling still pulls cross-spawn
-      # 7.0.x through eslint 8; widen this gate once that is resolved.
+      # Production dependencies only. ESLint 10 still pulls cross-spawn 7.0.6,
+      # which has Windows-only advisories. Widen this gate once eslint moves
+      # to a fixed cross-spawn release.
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Lint frontend

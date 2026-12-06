@@ -21,10 +21,6 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
-    ignore:
-      # 0.5 requires ESLint 9 or later. Lift this with the ESLint major upgrade.
-      - dependency-name: eslint-plugin-react-refresh
-        versions: [">=0.5"]
 
   - package-ecosystem: npm
     directory: /mcp

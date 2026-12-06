@@ -49,10 +49,6 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
   const [saving, setSaving] = useState(false);
   const [, setDirty] = useState(false);
 
-  useEffect(() => {
-    fetchWeights();
-  }, []);
-
   const fetchWeights = async () => {
     try {
       const res = await apiFetchResponse(`${API_BASE}/api/v1/scoring/weights`);
@@ -64,6 +60,10 @@ const ScoringTuner: React.FC<ScoringTunerProps> = ({ className = '' }) => {
       console.error('Failed to fetch weights:', err);
     }
   };
+
+  useEffect(() => {
+    fetchWeights();
+  }, []);
 
   const handleWeightChange = (key: keyof Weights, value: number) => {
     const newWeights = { ...weights, [key]: value };
