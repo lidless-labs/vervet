@@ -235,7 +235,7 @@ const Threats: React.FC = () => {
     setPage(1);
   };
 
-  const SortIcon: React.FC<{ col: string }> = ({ col }) => {
+  const renderSortIcon = (col: SortKey) => {
     if (sortKey !== col) return <ChevronsUpDown size={12} style={{ opacity: 0.3 }} />;
     return sortDir === 'asc' ? <ChevronUp size={12} style={{ color: '#2563EB' }} /> : <ChevronDown size={12} style={{ color: '#2563EB' }} />;
   };
@@ -294,20 +294,20 @@ const Threats: React.FC = () => {
             <thead>
               <tr>
                 <th className="sortable" onClick={() => handleSort('level')} style={{ width: 90 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Severity <SortIcon col="level" /></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Severity {renderSortIcon('level')}</span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('entity')}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Entity <SortIcon col="entity" /></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Entity {renderSortIcon('entity')}</span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('score')} style={{ width: 70 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Score <SortIcon col="score" /></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Score {renderSortIcon('score')}</span>
                 </th>
                 <th className="sortable" onClick={() => handleSort('confidence')} style={{ width: 90 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Conf. <SortIcon col="confidence" /></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Conf. {renderSortIcon('confidence')}</span>
                 </th>
                 <th>MITRE</th>
                 <th className="sortable" onClick={() => handleSort('last_seen')} style={{ width: 130 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Last Seen <SortIcon col="last_seen" /></span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>Last Seen {renderSortIcon('last_seen')}</span>
                 </th>
                 <th style={{ width: 120 }}>Case</th>
               </tr>

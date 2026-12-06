@@ -143,7 +143,7 @@ const V3App: React.FC<V3AppProps> = ({ basePath = '/' }) => {
   const NAV_ITEMS = buildNav(basePath);
   const BREADCRUMB_MAP = buildBreadcrumbs(basePath);
   const [mobileNav, setMobileNav] = useState(false);
-  const closeMobileNav = useCallback(() => setMobileNav(false), []);
+  const closeMobileNav = useCallback(() => setMobileNav(false), [setMobileNav]);
 
   useEffect(() => {
     (async () => {

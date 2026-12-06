@@ -46,10 +46,6 @@ const Settings: React.FC = () => {
   const [savedApiKey, setSavedApiKey] = useState(getApiKeyForSession);
   const notify = useNotificationStore.add;
 
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
   const fetchSettings = async () => {
     try {
       const [res, modeRes] = await Promise.all([
@@ -67,6 +63,10 @@ const Settings: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
 
   const saveSettings = async () => {
     if (!settings) return;

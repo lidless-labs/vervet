@@ -1,5 +1,5 @@
 import { openApiResource, apiFetchResponse } from '../../../api/client';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Download, Eye, FileText, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
@@ -33,8 +33,11 @@ const Reports: React.FC = () => {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const selectedReportIdRef = useRef(selectedReportId);
-  selectedReportIdRef.current = selectedReportId;
   const [reportHtml, setReportHtml] = useState('');
+
+  useLayoutEffect(() => {
+    selectedReportIdRef.current = selectedReportId;
+  }, [selectedReportId]);
 
   const selectedReport = useMemo(
     () => reports.find((r) => r.report_id === selectedReportId) || null,

@@ -99,7 +99,7 @@ const getScorePill = (score: number): React.CSSProperties => {
  */
 function eventsToFindings(events: LiveEvent[]): RecentFinding[] {
   return events.slice(-20).reverse().map(event => {
-    let description = '';
+    let description: string;
     const data = event.data;
     
     switch (event.event_type) {
