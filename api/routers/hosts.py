@@ -92,16 +92,17 @@ async def host_ranking(
 
 @router.get("/{ip}/deep-dive")
 def host_deep_dive(ip: str):
-    snapshot = log_store.snapshot()
-    connections = snapshot.connections_view
+    # Bounded lists exclude records that live ingest appends during the request.
+    snapshot = log_store.snapshot().bounded()
+    connections = snapshot.connections
     engine = UnifiedThreatEngine(log_store)
     profiles = engine.analyze_all()
     profile = profiles.get(ip)
 
     outbound = [c for c in connections if c.src_ip == ip]
     inbound = [c for c in connections if c.dst_ip == ip]
-    dns_queries = [q for q in snapshot.dns_queries_view if q.src_ip == ip]
-    alerts = [a for a in snapshot.alerts_view if a.src_ip == ip or a.dst_ip == ip]
+    dns_queries = [q for q in snapshot.dns_queries if q.src_ip == ip]
+    alerts = [a for a in snapshot.alerts if a.src_ip == ip or a.dst_ip == ip]
 
     if not any([profile, outbound, inbound, dns_queries, alerts]):
         raise HTTPException(status_code=404, detail=f"Host not found: {ip}")
@@ -116,7 +117,7 @@ def host_deep_dive(ip: str):
     ]
 
     # The reconstructor only reads .connections, .dns_queries and .alerts, so the
-    # snapshot keeps sessions on the same dataset as the rest of this response.
+    # bounded snapshot keeps sessions on the same records as the rest of this response.
     sessions = SessionReconstructor(snapshot).reconstruct_all()
     host_sessions = [s for s in sessions if s.src_ip == ip or s.dst_ip == ip]
 

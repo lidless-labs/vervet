@@ -17,7 +17,7 @@ This document describes the implementation of the unified threat scoring engine 
 │                                                                 │
 │  ┌──────────────┐  ┌──────────────────────────────────┐       │
 │  │ Long Conn    │  │    MITRE ATT&CK Framework        │       │
-│  │  Analyzer    │  │  (24 techniques, 12 tactics)     │       │
+│  │  Analyzer    │  │  (24 techniques, 13 tactics)     │       │
 │  └──────────────┘  └──────────────────────────────────┘       │
 │                                                                 │
 │                    ┌──────────────────┐                        │

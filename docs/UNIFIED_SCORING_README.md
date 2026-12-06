@@ -110,7 +110,7 @@ curl http://localhost:8000/api/v1/analysis/stats | jq
 
 ### ✅ MITRE ATT&CK Mapping
 - 24 techniques mapped
-- 12 tactics covered
+- 13 tactics covered
 - Automatic signature-to-technique mapping
 - Evidence chains for each technique
 - Detection counts per technique
