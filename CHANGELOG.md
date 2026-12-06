@@ -99,6 +99,14 @@ All notable changes to Vervet are documented here. This project adheres to
   their demo data stays the same across reloads. A failed request shows an
   error instead of the empty state.
 - Give the four icon-only close buttons accessible names.
+- Map T1590 and T1590.002 to Reconnaissance (TA0043) instead of Initial Access.
+- Host deep dives read connections, DNS queries and alerts from one snapshot of
+  the store.
+- Format the Analytics Top Talkers axis in bytes (for example 5.59 GB) so the
+  labels are no longer clipped, and show short times on the Traffic Timeline.
+  The Beacons scatter plot keeps its axis label clear of the legend.
+- The Packets page lists recent connections to inspect instead of always
+  asking for an upload.
 
 ## [0.1.0] - 2026-06-10
 
