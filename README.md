@@ -104,6 +104,37 @@ The [ingest route](api/routers/ingest.py) hands the directory to the [log store]
 
 **Behaviour change.** Without an API key, API routes accept only a loopback socket peer, an allowed Host, and requests without forwarding headers by default. Host defaults are `localhost`, `127.0.0.1`, and `[::1]`. The gate trusts the socket peer. A same-host forwarder that adds no forwarding header, such as `ssh -L`, `socat`, `kubectl port-forward`, or a bare nginx `proxy_pass`, bypasses the peer check. Set `VERVET_API_KEY` for proxied or tunnelled deployments. For deployments on an untrusted network, use HTTPS and set `VERVET_ENV=production` with a secure `VERVET_API_KEY`. In a keyed workbench, enter the key under **Settings → API Authentication**. Scope directory ingestion with `VERVET_LOG_ROOT` and mount only the logs you intend to ingest.
 
+## Why not RITA, Arkime, or Security Onion alone?
+
+| Tool | Primary job | Risk explainability | Infrastructure footprint |
+| --- | --- | --- | --- |
+| **Vervet** | Per-host threat hunting across Zeek and Suricata logs (beacons, DNS tunneling, lateral movement) | Per-host score with evidence chains and MITRE ATT&CK mapping | Reads local logs, SQLite + FastAPI + React + optional MCP |
+| RITA | Automated beacon and long-connection scoring | Beacon score tables | Requires MongoDB + scheduled log import |
+| Arkime | Full PCAP indexing and session search | Raw session viewer | OpenSearch cluster + capture nodes |
+| Security Onion | Full-stack SIEM + NSM platform | Alert queues across components | Heavy multi-service VM/cluster |
+
+Keep Arkime for full-packet capture and Security Onion for a full SIEM appliance. Use Vervet when you already have Zeek or Suricata logs on disk and want explainable per-host risk rankings and ATT&CK evidence chains without standing up MongoDB or OpenSearch.
+
+## FAQ
+
+**Does Vervet tap my network interface or modify firewall rules?**
+No. Vervet reads existing Zeek and Suricata log files and never touches live traffic or network devices.
+
+**Can an AI client query Vervet findings directly?**
+Yes. Vervet includes an MCP server exposing host risk scores, evidence chains, and alert pivots to Claude, Cursor, and Codex.
+
+**What license does Vervet use?**
+Apache-2.0.
+
+## Part of Lidless Labs
+
+`vervet` is maintained by [Lidless Labs](https://lidless.dev) ([GitHub](https://github.com/lidless-labs), [vervet.dev](https://vervet.dev)). Related NSM and SOC tools:
+
+- [zeek-mcp](https://github.com/lidless-labs/zeek-mcp) - conversational Zeek and Suricata NSM log hunting over MCP
+- [suricata-mcp](https://github.com/lidless-labs/suricata-mcp) - Suricata IDS/IPS EVE JSON alert triage and rule inspection
+- [mitre-mcp](https://github.com/lidless-labs/mitre-mcp) - local MITRE ATT&CK technique and threat group lookups
+- [soc-stack](https://github.com/lidless-labs/soc-stack) - one-command Proxmox SOC lab with Wazuh, TheHive, Cortex, MISP, Zeek, and Suricata
+
 ## Development
 
 Run these checks from the repository root after activating the Python environment.
