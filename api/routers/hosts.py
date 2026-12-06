@@ -91,23 +91,25 @@ async def host_ranking(
 
 
 @router.get("/{ip}/deep-dive")
-async def host_deep_dive(ip: str):
+def host_deep_dive(ip: str):
+    snapshot = log_store.snapshot()
+    connections = snapshot.connections_view
     engine = UnifiedThreatEngine(log_store)
     profiles = engine.analyze_all()
     profile = profiles.get(ip)
 
-    outbound = [c for c in log_store.connections if c.src_ip == ip]
-    inbound = [c for c in log_store.connections if c.dst_ip == ip]
-    dns_queries = [q for q in log_store.dns_queries if q.src_ip == ip]
-    alerts = [a for a in log_store.alerts if a.src_ip == ip or a.dst_ip == ip]
+    outbound = [c for c in connections if c.src_ip == ip]
+    inbound = [c for c in connections if c.dst_ip == ip]
+    dns_queries = [q for q in snapshot.dns_queries_view if q.src_ip == ip]
+    alerts = [a for a in snapshot.alerts_view if a.src_ip == ip or a.dst_ip == ip]
 
     if not any([profile, outbound, inbound, dns_queries, alerts]):
         raise HTTPException(status_code=404, detail=f"Host not found: {ip}")
 
-    beacons = BeaconAnalyzer().analyze_connections(log_store.connections)
+    beacons = BeaconAnalyzer().analyze_connections(connections)
     host_beacons = [b for b in beacons if b.src_ip == ip or b.dst_ip == ip]
 
-    long_connections = LongConnectionAnalyzer().analyze_connections(log_store.connections)
+    long_connections = LongConnectionAnalyzer().analyze_connections(connections)
     host_long_connections = [
         lc for lc in long_connections
         if lc.connection.src_ip == ip or lc.connection.dst_ip == ip

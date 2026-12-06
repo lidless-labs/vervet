@@ -58,6 +58,14 @@ class LogSnapshot:
     def connections_view(self) -> list[Connection]:
         return self.connections[: self.connection_count]
 
+    @property
+    def dns_queries_view(self) -> list[DnsQuery]:
+        return self.dns_queries[: self.dns_query_count]
+
+    @property
+    def alerts_view(self) -> list[Alert]:
+        return self.alerts[: self.alert_count]
+
     def stats(self) -> dict:
         """Ingestion stats in the shape /ingest endpoints return."""
         return {

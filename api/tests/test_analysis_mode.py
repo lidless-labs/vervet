@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from api.config import settings
 from api.main import app
-from api.parsers.unified import Connection
-from api.routers import http_analysis, lateral, tls
+from api.parsers.unified import Alert, Connection, DnsQuery
+from api.routers import hosts, http_analysis, lateral, tls
 from api.services.http_analyzer import HttpAnalyzer
 from api.services.lateral_movement import LateralMovementDetector
 from api.services.log_store import LogStore
@@ -18,11 +18,53 @@ def analysis_api(monkeypatch):
     store = LogStore()
     monkeypatch.setattr(settings, "demo_mode", False)
     monkeypatch.setattr(settings, "api_key", "analysis-test-key")
+    monkeypatch.setattr(hosts, "log_store", store)
     monkeypatch.setattr(lateral, "log_store", store)
     monkeypatch.setattr(lateral, "lateral_detector", LateralMovementDetector())
     monkeypatch.setattr(http_analysis, "http_analyzer", HttpAnalyzer())
     monkeypatch.setattr(tls, "tls_analyzer", TlsAnalyzer())
     return TestClient(app, headers={"X-API-Key": "analysis-test-key"}), store
+
+
+def test_host_deep_dive_keeps_fixture_counts_during_reload(analysis_api, monkeypatch):
+    client, store = analysis_api
+    ip = "192.0.2.10"
+    peer = "198.51.100.20"
+    timestamp = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    outbound = Connection(
+        uid="outbound", src_ip=ip, src_port=41234, dst_ip=peer, dst_port=443,
+        proto="tcp", timestamp=timestamp, source="zeek",
+    )
+    inbound = Connection(
+        uid="inbound", src_ip=peer, src_port=41235, dst_ip=ip, dst_port=443,
+        proto="tcp", timestamp=timestamp, source="zeek",
+    )
+    dns = DnsQuery(
+        src_ip=ip, src_port=41236, dst_ip=peer, dst_port=53, query="example.com",
+        timestamp=timestamp, source="zeek",
+    )
+    alert = Alert(
+        src_ip=peer, src_port=41235, dst_ip=ip, dst_port=443, proto="tcp",
+        timestamp=timestamp, signature="Fixture alert", signature_id=1,
+        category="Test", severity=2, action="allowed",
+    )
+    store.replace_logs([outbound, inbound], [dns], [alert])
+
+    analyze_all = hosts.UnifiedThreatEngine.analyze_all
+
+    def analyze_after_reload(engine):
+        store.replace_logs([], [], [])
+        return analyze_all(engine)
+
+    monkeypatch.setattr(hosts.UnifiedThreatEngine, "analyze_all", analyze_after_reload)
+    response = client.get(f"/api/v1/hosts/{ip}/deep-dive")
+
+    assert response.status_code == 200
+    result = response.json()
+    assert len(result["connections"]["outbound"]) == 1
+    assert len(result["connections"]["inbound"]) == 1
+    assert len(result["dns_queries"]) == 1
+    assert len(result["alerts"]) == 1
 
 
 def analyze(client, feature, collection):
