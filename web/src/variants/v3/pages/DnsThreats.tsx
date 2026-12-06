@@ -3,7 +3,7 @@
  */
 import React, { useState, useMemo } from 'react';
 import {
-  ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ScatterChart, Scatter, XAxis, YAxis, ZAxis, CartesianGrid, Tooltip, ResponsiveContainer, type TooltipContentProps,
 } from 'recharts';
 import { format } from 'date-fns';
 import { Globe, Activity, AlertTriangle, Zap, Radio } from 'lucide-react';
@@ -54,9 +54,9 @@ const typeBadgeColor = (t: string): { bg: string; color: string } => {
 
 /* DGA Entropy Scatter tooltip */
 interface EntropyDatum { entropy: number; score: number; queryCount: number; domain: string; src_ip: string; }
-const EntropyTooltip: React.FC<{ active?: boolean; payload?: Array<{ payload: EntropyDatum }> }> = ({ active, payload }) => {
+const EntropyTooltip: React.FC<Pick<TooltipContentProps, 'active' | 'payload'>> = ({ active, payload }) => {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
+  const d: EntropyDatum = payload[0].payload;
   return (
     <div style={{
       background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 6, padding: 10,
@@ -212,7 +212,7 @@ const DnsThreats: React.FC = () => {
             </div>
           </div>
           <ResponsiveContainer width="100%" height={260}>
-            <ScatterChart margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+            <ScatterChart accessibilityLayer={false} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
               <XAxis
                 type="number" dataKey="entropy" name="Entropy"
@@ -225,7 +225,7 @@ const DnsThreats: React.FC = () => {
                 label={{ value: 'Threat Score', angle: -90, position: 'insideLeft', fill: '#64748B', fontSize: 11 }}
               />
               <ZAxis type="number" dataKey="queryCount" range={[40, 300]} name="Queries" />
-              <Tooltip content={<EntropyTooltip />} />
+              <Tooltip content={EntropyTooltip} />
               <Scatter data={dgaScatterData} fill="#EA580C" fillOpacity={0.7} />
             </ScatterChart>
           </ResponsiveContainer>

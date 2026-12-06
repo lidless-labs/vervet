@@ -74,7 +74,7 @@ type MitreResponse = { techniques: MitreRow[] };
 const Sparkline: React.FC<{ data: HostTrendPoint[] }> = ({ data }) => (
   <div style={{ width: 110, height: 32 }}>
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data}>
+      <LineChart accessibilityLayer={false} data={data}>
         <Line type="monotone" dataKey="score" stroke={palette.blue} strokeWidth={2} dot={false} />
       </LineChart>
     </ResponsiveContainer>
@@ -189,16 +189,12 @@ const Trends: React.FC = () => {
         <h3 style={{ margin: '0 0 10px', color: palette.text }}>Threat Count Over Time</h3>
         <div style={{ width: '100%', height: 300 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={summary.timeline} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+            <AreaChart accessibilityLayer={false} data={summary.timeline} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
               <XAxis dataKey="date" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
               <YAxis stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
               <Tooltip />
               <Area type="monotone" dataKey="total_threats" stroke={palette.blue} fill={palette.blue} fillOpacity={0.12} />
-              <Line type="monotone" dataKey="total_threats" stroke={palette.blue} strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="critical" stroke={palette.red} strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="high" stroke={palette.amber} strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="medium" stroke={palette.cyan} strokeWidth={2} dot={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -249,7 +245,7 @@ const Trends: React.FC = () => {
         ) : (
           <div style={{ width: '100%', height: 340 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={mitreChartData} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
+              <BarChart accessibilityLayer={false} data={mitreChartData} layout="vertical" margin={{ top: 8, right: 16, left: 16, bottom: 0 }}>
                 <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
                 <XAxis type="number" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
                 <YAxis dataKey="technique" type="category" width={90} stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />

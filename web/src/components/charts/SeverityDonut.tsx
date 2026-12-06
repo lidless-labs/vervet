@@ -56,7 +56,7 @@ export const SeverityDonut: React.FC<SeverityDonutProps> = ({
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <PieChart>
+      <PieChart accessibilityLayer={false}>
         <Pie
           data={chartData}
           cx="50%"
@@ -66,7 +66,10 @@ export const SeverityDonut: React.FC<SeverityDonutProps> = ({
           paddingAngle={2}
           dataKey="value"
           nameKey="name"
-          label={({ name, percentage }) => `${name} ${percentage.toFixed(1)}%`}
+          label={({ index }) => {
+            const entry = chartData[index];
+            return entry && `${entry.name} ${entry.percentage.toFixed(1)}%`;
+          }}
           labelLine={{ stroke: theme.colors.textSecondary }}
         >
           {chartData.map((entry, index) => (
@@ -86,10 +89,11 @@ export const SeverityDonut: React.FC<SeverityDonutProps> = ({
             color: theme.colors.text,
             fontSize: theme.fonts.sizeBase,
           }}
-          formatter={(value: number, name: string) => [`${value} alerts`, name]}
+          formatter={(value, name) => [`${value} alerts`, name]}
         />
         {showLegend && (
           <Legend
+            itemSorter={({ value }) => chartData.findIndex((entry) => entry.name === value)}
             wrapperStyle={{ fontSize: theme.fonts.sizeSmall, color: theme.colors.textSecondary }}
           />
         )}

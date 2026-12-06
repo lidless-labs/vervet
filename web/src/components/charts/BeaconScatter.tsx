@@ -13,6 +13,7 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
+  type TooltipContentProps,
 } from 'recharts';
 import type { ChartTheme, BeaconResult } from '../../types';
 import { defaultChartTheme } from '../../data/mockData';
@@ -34,13 +35,16 @@ interface ScatterPoint {
   jitter: number;
 }
 
-const CustomTooltip: React.FC<{
-  active?: boolean;
-  payload?: Array<{ payload: ScatterPoint }>;
-  theme: ChartTheme;
-}> = ({ active, payload, theme }) => {
+const severityLabels = {
+  high: 'High (≥85)',
+  medium: 'Medium (65-84)',
+  low: 'Low (<65)',
+};
+const legendOrder = Object.values(severityLabels);
+
+const CustomTooltip: React.FC<Pick<TooltipContentProps, 'active' | 'payload'> & { theme: ChartTheme }> = ({ active, payload, theme }) => {
   if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
+  const d: ScatterPoint = payload[0].payload;
   return (
     <div
       style={{
@@ -95,7 +99,7 @@ export const BeaconScatter: React.FC<BeaconScatterProps> = ({
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ScatterChart margin={{ top: 10, right: 20, left: 0, bottom: 16 }}>
+      <ScatterChart accessibilityLayer={false} margin={{ top: 10, right: 20, left: 0, bottom: 16 }}>
         <CartesianGrid
           strokeDasharray="3 3"
           stroke={theme.colors.gridLine}
@@ -129,26 +133,27 @@ export const BeaconScatter: React.FC<BeaconScatterProps> = ({
           }}
         />
         <ZAxis type="number" dataKey="z" range={[40, 400]} name="Connections" />
-        <Tooltip content={<CustomTooltip theme={theme} />} />
+        <Tooltip content={(props) => <CustomTooltip {...props} theme={theme} />} />
         {showLegend && (
           <Legend
+            itemSorter={({ value }) => legendOrder.indexOf(value ?? '')}
             wrapperStyle={{ fontSize: theme.fonts.sizeSmall, color: theme.colors.textSecondary }}
           />
         )}
         <Scatter
-          name="High (≥85)"
+          name={severityLabels.high}
           data={highThreats}
           fill={theme.colors.danger}
           fillOpacity={0.7}
         />
         <Scatter
-          name="Medium (65-84)"
+          name={severityLabels.medium}
           data={mediumThreats}
           fill={theme.colors.warning}
           fillOpacity={0.7}
         />
         <Scatter
-          name="Low (<65)"
+          name={severityLabels.low}
           data={lowThreats}
           fill={theme.colors.success}
           fillOpacity={0.7}

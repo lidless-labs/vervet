@@ -115,7 +115,7 @@ const BaselineView: React.FC = () => {
           <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
             <h3 className="text-sm text-slate-700 mb-3">Protocol Mix: Baseline vs Current</h3>
             <ResponsiveContainer width="100%" height="90%">
-              <BarChart data={protoChart}>
+              <BarChart accessibilityLayer={false} data={protoChart}>
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
                 <XAxis dataKey="protocol" stroke="#64748b" />
                 <YAxis stroke="#64748b" />
