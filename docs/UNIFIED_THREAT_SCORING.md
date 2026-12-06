@@ -17,7 +17,7 @@ This document describes the implementation of the unified threat scoring engine 
 │                                                                 │
 │  ┌──────────────┐  ┌──────────────────────────────────┐       │
 │  │ Long Conn    │  │    MITRE ATT&CK Framework        │       │
-│  │  Analyzer    │  │  (24 techniques, 12 tactics)     │       │
+│  │  Analyzer    │  │  (24 techniques, 13 tactics)     │       │
 │  └──────────────┘  └──────────────────────────────────┘       │
 │                                                                 │
 │                    ┌──────────────────┐                        │
@@ -34,7 +34,8 @@ This document describes the implementation of the unified threat scoring engine 
 
 A comprehensive MITRE ATT&CK knowledge base with:
 
-**12 Tactics:**
+**13 Tactics:**
+- TA0043: Reconnaissance
 - TA0001: Initial Access
 - TA0002: Execution
 - TA0003: Persistence
@@ -51,7 +52,8 @@ A comprehensive MITRE ATT&CK knowledge base with:
 **24 Techniques** (focused on network-observable):
 - **Command & Control:** T1071, T1071.001, T1071.004, T1573, T1090, T1095
 - **Exfiltration:** T1041, T1048, T1048.003, T1029, T1030
-- **Discovery:** T1046, T1018, T1590, T1590.002
+- **Reconnaissance:** T1590, T1590.002
+- **Discovery:** T1046, T1018
 - **Defense Evasion:** T1568, T1568.001, T1568.002, T1001
 - **Initial Access:** T1190, T1133
 - **Lateral Movement:** T1021, T1021.001, T1021.004

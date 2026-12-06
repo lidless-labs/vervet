@@ -110,7 +110,7 @@ curl http://localhost:8000/api/v1/analysis/stats | jq
 
 ### ✅ MITRE ATT&CK Mapping
 - 24 techniques mapped
-- 12 tactics covered
+- 13 tactics covered
 - Automatic signature-to-technique mapping
 - Evidence chains for each technique
 - Detection counts per technique
@@ -200,7 +200,8 @@ for threat in engine.get_top_threats(limit=10):
 
 ## MITRE Coverage
 
-### Tactics (12)
+### Tactics (13)
+- TA0043: Reconnaissance
 - TA0001: Initial Access
 - TA0007: Discovery
 - TA0008: Lateral Movement
@@ -211,7 +212,8 @@ for threat in engine.get_top_threats(limit=10):
 ### Techniques (24)
 - **C2**: T1071, T1071.001, T1071.004, T1573, T1090, T1095
 - **Exfil**: T1041, T1048, T1048.003, T1029, T1030
-- **Discovery**: T1046, T1018, T1590, T1590.002
+- **Reconnaissance**: T1590, T1590.002
+- **Discovery**: T1046, T1018
 - **Defense Evasion**: T1568, T1568.001, T1568.002, T1001
 - **Initial Access**: T1190, T1133
 - **Lateral Movement**: T1021, T1021.001, T1021.004

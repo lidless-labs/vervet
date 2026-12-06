@@ -95,7 +95,7 @@ export const BeaconScatter: React.FC<BeaconScatterProps> = ({
 
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ScatterChart margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+      <ScatterChart margin={{ top: 10, right: 20, left: 0, bottom: 16 }}>
         <CartesianGrid
           strokeDasharray="3 3"
           stroke={theme.colors.gridLine}
@@ -104,11 +104,12 @@ export const BeaconScatter: React.FC<BeaconScatterProps> = ({
           type="number"
           dataKey="x"
           name="Interval (s)"
+          height={44}
           tick={{ fill: theme.colors.textSecondary, fontSize: theme.fonts.sizeSmall }}
           label={{
             value: 'Avg Interval (s)',
             position: 'insideBottom',
-            offset: -5,
+            offset: 5,
             fill: theme.colors.textSecondary,
             fontSize: theme.fonts.sizeSmall,
           }}

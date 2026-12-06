@@ -58,7 +58,9 @@ export async function getMitreCoverage(): Promise<MitreEntry[]> {
       affected_hosts: [...new Set([...previous.affected_hosts, ...mapping.affected_hosts])],
     } : mapping);
   }
-  return [...techniques.values()];
+  return [...techniques.values()].sort((a, b) =>
+    Number(b.tactic_id === 'TA0043') - Number(a.tactic_id === 'TA0043'),
+  );
 }
 
 export async function getBeacons(limit: number, minScore?: number, search?: string) {

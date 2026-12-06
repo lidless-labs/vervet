@@ -9,7 +9,7 @@ from threading import RLock
 from typing import TYPE_CHECKING, Optional, Union
 from datetime import datetime
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import chain
 import logging
 
@@ -57,6 +57,27 @@ class LogSnapshot:
     @property
     def connections_view(self) -> list[Connection]:
         return self.connections[: self.connection_count]
+
+    @property
+    def dns_queries_view(self) -> list[DnsQuery]:
+        return self.dns_queries[: self.dns_query_count]
+
+    @property
+    def alerts_view(self) -> list[Alert]:
+        return self.alerts[: self.alert_count]
+
+    def bounded(self) -> "LogSnapshot":
+        """Copy of this snapshot whose lists stop at the captured counts.
+
+        Pass this to code that reads ``.connections``, ``.dns_queries`` and
+        ``.alerts`` directly, so later live appends stay out of its results.
+        """
+        return replace(
+            self,
+            connections=self.connections_view,
+            dns_queries=self.dns_queries_view,
+            alerts=self.alerts_view,
+        )
 
     def stats(self) -> dict:
         """Ingestion stats in the shape /ingest endpoints return."""

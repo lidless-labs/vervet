@@ -514,5 +514,30 @@ def test_failed_reload_stops_recording_live_appends(monkeypatch, tmp_path):
 
     assert store._reload_buffers == []
 
+def test_bounded_snapshot_excludes_later_live_appends():
+    from api.services.log_store import LogStore
+    from api.services.session_reconstructor import SessionReconstructor
+
+    def conn(uid, ts):
+        return normalize_zeek_conn(ConnLog.model_validate({
+            "ts": ts,
+            "uid": uid,
+            "id_orig_h": "192.0.2.10",
+            "id_orig_p": 12345,
+            "id_resp_h": "192.0.2.20",
+            "id_resp_p": 443,
+            "proto": "tcp",
+        }))
+
+    store = LogStore()
+    store.replace_logs([conn("a-0", 1704000000)], [], [])
+    snap = store.snapshot()
+    store._add_connection(conn("live-0", 1704000010))
+
+    bounded = snap.bounded()
+    assert [c.uid for c in bounded.connections] == ["a-0"]
+    sessions = SessionReconstructor(bounded).reconstruct_all()
+    assert sum(s.connection_count for s in sessions) == 1
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

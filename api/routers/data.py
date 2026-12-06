@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, Annotated, Literal
 from datetime import datetime
 from collections import Counter
+import heapq
 import logging
 
 from api.services.log_store import log_store
@@ -165,12 +166,16 @@ async def get_connections(
     Returns:
         Paginated list of connections
     """
-    # These parameters rank by source-host threat context, which only the
-    # correlated path computes. Reject them instead of ignoring them.
-    if not correlate and (search or severity or sort != "score" or direction != "desc"):
+    # Most of these parameters rank by source-host threat context, which only
+    # the correlated path computes. Reject them instead of ignoring them.
+    # Sorting by last_seen needs only the connection timestamp, so it is also
+    # allowed without correlation.
+    uncorrelated_sort = sort == "last_seen" or (sort == "score" and direction == "desc")
+    if not correlate and (search or severity or not uncorrelated_sort):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="search, severity, sort and direction require correlate=true",
+            detail="search, severity, sort and direction require correlate=true "
+            "(except sort=last_seen)",
         )
 
     try:
@@ -180,6 +185,18 @@ async def get_connections(
                 service=service, min_duration=min_duration,
             )
             return _correlate_connections(matches, search, severity, sort, direction, limit, offset)
+
+        if sort == "last_seen":
+            matches = log_store.get_connections(
+                src_ip=src_ip, dst_ip=dst_ip, port=port, proto=proto,
+                service=service, min_duration=min_duration,
+            )
+            # Select only the requested page instead of sorting every match.
+            pick = heapq.nlargest if direction == "desc" else heapq.nsmallest
+            page = pick(offset + limit, matches, key=lambda c: c.timestamp)[offset:]
+            return ConnectionsResponse(
+                total=len(matches), limit=limit, offset=offset, connections=page,
+            )
 
         connections = log_store.get_connections(
             src_ip=src_ip,

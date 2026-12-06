@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 import hashlib
 
-from api.services.log_store import LogStore
+from api.services.log_store import LogSnapshot, LogStore
 
 
 @dataclass
@@ -64,10 +64,10 @@ def _epoch(value: Any) -> float:
 class SessionReconstructor:
     """Reconstructs network sessions from raw connections, DNS, and alerts."""
 
-    def __init__(self, log_store: LogStore, gap_seconds: float = 300.0):
+    def __init__(self, log_store: LogStore | LogSnapshot, gap_seconds: float = 300.0):
         """
         Args:
-            log_store: LogStore with loaded data
+            log_store: LogStore, or a LogSnapshot to read one consistent dataset
             gap_seconds: Time gap that starts a new session (default 5 min)
         """
         self.log_store = log_store

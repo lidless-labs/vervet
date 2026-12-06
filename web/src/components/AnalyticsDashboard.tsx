@@ -1,10 +1,12 @@
 import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
+import { format, isValid, parseISO } from 'date-fns';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Brush,
 } from 'recharts';
 import LoadingSkeleton from './LoadingSkeleton';
+import { formatBytes } from '../utils/formatBytes';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -74,6 +76,14 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
     { tactic: 'Exfil', value: 4 },
   ];
 
+  const timelineSpan = (timeline[timeline.length - 1]?.timestamp ?? 0) - (timeline[0]?.timestamp ?? 0);
+  const timelineTickFormat = timelineSpan > 24 * 60 * 60 ? 'MMM d HH:mm' : 'HH:mm';
+  const formatTimelineTick = (time: unknown) => {
+    if (typeof time !== 'string') return String(time ?? '');
+    const parsed = parseISO(time);
+    return isValid(parsed) ? format(parsed, timelineTickFormat) : time;
+  };
+
   if (loading) return <LoadingSkeleton rows={10} className={className} />;
 
   return (
@@ -112,8 +122,8 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
           <ResponsiveContainer width="100%" height="90%">
             <BarChart data={topTalkers} onClick={(state) => state?.activePayload?.[0] && setIpFilter(state.activePayload[0].payload.ip)}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
-              <XAxis dataKey="ip" stroke={chartTheme.text} tick={{ fontSize: 10 }} />
-              <YAxis stroke={chartTheme.text} />
+              <XAxis dataKey="ip" stroke={chartTheme.text} tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={50} />
+              <YAxis stroke={chartTheme.text} tickFormatter={formatBytes} width={80} />
               <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={barCursor} />
               <Bar dataKey="total_bytes" fill={chartTheme.cyan} radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -126,11 +136,11 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <ResponsiveContainer width="100%" height="90%">
           <AreaChart data={timeline}>
             <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
-            <XAxis dataKey="time" stroke={chartTheme.text} tick={{ fontSize: 10 }} />
+            <XAxis dataKey="time" stroke={chartTheme.text} tick={{ fontSize: 10 }} tickFormatter={formatTimelineTick} />
             <YAxis stroke={chartTheme.text} />
             <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={{ stroke: '#94a3b8' }} />
             <Area type="monotone" dataKey="connections" stroke={chartTheme.green} fill={chartTheme.green} fillOpacity={0.2} />
-            <Brush dataKey="time" height={20} stroke={chartTheme.cyan} />
+            <Brush dataKey="time" height={20} stroke={chartTheme.cyan} tickFormatter={formatTimelineTick} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

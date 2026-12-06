@@ -1,4 +1,5 @@
 import { apiFetchResponse } from '../api/client';
+import { formatBytes } from '../utils/formatBytes';
 /**
  * Session View Component - Displays reconstructed network sessions with event timelines.
  */
@@ -61,13 +62,6 @@ const FLAG_LABELS: Record<string, string> = {
   has_alerts: '🚨 Has Alerts',
   beaconing_pattern: '📡 Beaconing Pattern',
 };
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds.toFixed(0)}s`;
