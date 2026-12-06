@@ -17,7 +17,7 @@ function RecentConnections({ onSelect }: { onSelect: (uid: string) => void }) {
   const recent = useQuery({
     queryKey: ['packet-recent-connections'],
     queryFn: () => workbenchGet<{ connections: RecentConnection[] }>(
-      '/data/connections?correlate=true&sort=last_seen&direction=desc&limit=8',
+      '/data/connections?sort=last_seen&direction=desc&limit=8',
     ),
   });
 
@@ -38,8 +38,8 @@ function RecentConnections({ onSelect }: { onSelect: (uid: string) => void }) {
         <span>UID</span><span>Source</span><span>Destination</span><span>Protocol</span><span>Service</span>
       </div>
       <ul>
-        {recent.data.connections.map((connection) => (
-          <li key={connection.uid} className="border-t border-slate-200">
+        {recent.data.connections.map((connection, index) => (
+          <li key={`${connection.uid}:${index}`} className="border-t border-slate-200">
             <Link
               to={{ search: new URLSearchParams({ uid: connection.uid }).toString() }}
               onClick={() => onSelect(connection.uid)}

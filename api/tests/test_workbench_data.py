@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+import pytest
 from fastapi.testclient import TestClient
 
 from api.config import settings
@@ -164,6 +165,40 @@ def test_connection_threat_filters_require_correlate(monkeypatch):
         assert response.status_code == 400, params
 
     assert client.get("/api/v1/data/connections").status_code == 200
+
+
+def test_recent_connections_sort_without_correlation(monkeypatch):
+    """The Packets page lists recent connections. Sorting by last_seen needs only
+    timestamps, so it must not require the correlated threat analysis."""
+    from datetime import timedelta
+
+    monkeypatch.setattr(settings, "api_key", None)
+    store = LogStore()
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    store.replace_logs([
+        Connection(
+            uid=f"c{i}", src_ip="192.0.2.10", src_port=40000 + i, dst_ip="198.51.100.20",
+            dst_port=443, proto="tcp", timestamp=start + timedelta(minutes=i), source="zeek",
+        )
+        for i in (2, 0, 3, 1)
+    ], [], [])
+    monkeypatch.setattr(data, "log_store", store)
+    monkeypatch.setattr(
+        data, "_correlate_connections",
+        lambda *_args, **_kwargs: pytest.fail("last_seen sort must not correlate"),
+    )
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 12345))
+
+    newest = client.get("/api/v1/data/connections", params={"sort": "last_seen", "limit": 2})
+    assert newest.status_code == 200
+    assert newest.json()["total"] == 4
+    assert [c["uid"] for c in newest.json()["connections"]] == ["c3", "c2"]
+
+    oldest = client.get(
+        "/api/v1/data/connections",
+        params={"sort": "last_seen", "direction": "asc", "limit": 2, "offset": 1},
+    )
+    assert [c["uid"] for c in oldest.json()["connections"]] == ["c1", "c2"]
 
 
 def test_analysis_survives_fast_flux_and_unsized_long_connections(monkeypatch):

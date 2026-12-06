@@ -1,6 +1,6 @@
 import { apiFetchResponse } from '../api/client';
 import React, { useEffect, useMemo, useState } from 'react';
-import { format, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area,
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Brush,
@@ -78,7 +78,11 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
 
   const timelineSpan = (timeline[timeline.length - 1]?.timestamp ?? 0) - (timeline[0]?.timestamp ?? 0);
   const timelineTickFormat = timelineSpan > 24 * 60 * 60 ? 'MMM d HH:mm' : 'HH:mm';
-  const formatTimelineTick = (time: string) => format(parseISO(time), timelineTickFormat);
+  const formatTimelineTick = (time: unknown) => {
+    if (typeof time !== 'string') return String(time ?? '');
+    const parsed = parseISO(time);
+    return isValid(parsed) ? format(parsed, timelineTickFormat) : time;
+  };
 
   if (loading) return <LoadingSkeleton rows={10} className={className} />;
 

@@ -115,7 +115,9 @@ def host_deep_dive(ip: str):
         if lc.connection.src_ip == ip or lc.connection.dst_ip == ip
     ]
 
-    sessions = SessionReconstructor(log_store).reconstruct_all()
+    # The reconstructor only reads .connections, .dns_queries and .alerts, so the
+    # snapshot keeps sessions on the same dataset as the rest of this response.
+    sessions = SessionReconstructor(snapshot).reconstruct_all()
     host_sessions = [s for s in sessions if s.src_ip == ip or s.dst_ip == ip]
 
     timeline: list[dict[str, Any]] = []

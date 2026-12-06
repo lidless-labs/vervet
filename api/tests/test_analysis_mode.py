@@ -65,6 +65,8 @@ def test_host_deep_dive_keeps_fixture_counts_during_reload(analysis_api, monkeyp
     assert len(result["connections"]["inbound"]) == 1
     assert len(result["dns_queries"]) == 1
     assert len(result["alerts"]) == 1
+    # Sessions come from the same snapshot, not the store emptied mid-request.
+    assert result["sessions"]
 
 
 def analyze(client, feature, collection):
