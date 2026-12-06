@@ -266,7 +266,7 @@ const Dashboard: React.FC = () => {
         <section style={{ ...cardStyle, padding: 16, minHeight: 320 }}>
           <h3 style={{ margin: 0, marginBottom: 12, color: palette.text, fontSize: 15, fontWeight: 600 }}>Protocol Breakdown</h3>
           <ResponsiveContainer width="100%" height={270}>
-            <BarChart data={protocols.slice(0, 10)} layout="vertical" margin={{ top: 4, right: 12, left: 12, bottom: 0 }}>
+            <BarChart accessibilityLayer={false} data={protocols.slice(0, 10)} layout="vertical" margin={{ top: 4, right: 12, left: 12, bottom: 0 }}>
               <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
               <XAxis type="number" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
               <YAxis dataKey="protocol" type="category" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} width={80} />
@@ -279,11 +279,11 @@ const Dashboard: React.FC = () => {
         <section style={{ ...cardStyle, padding: 16, minHeight: 320 }}>
           <h3 style={{ margin: 0, marginBottom: 12, color: palette.text, fontSize: 15, fontWeight: 600 }}>Top Talkers</h3>
           <ResponsiveContainer width="100%" height={270}>
-            <BarChart data={topTalkers} margin={{ top: 4, right: 12, left: 0, bottom: 20 }}>
+            <BarChart accessibilityLayer={false} data={topTalkers} margin={{ top: 4, right: 12, left: 0, bottom: 20 }}>
               <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
               <XAxis dataKey="ip" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={50} />
               <YAxis stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
-              <Tooltip contentStyle={{ background: '#fff', border: `1px solid ${palette.border}`, boxShadow: '0 1px 6px rgba(15,23,42,0.12)', borderRadius: 8 }} formatter={(v: number) => Number(v).toLocaleString()} />
+              <Tooltip contentStyle={{ background: '#fff', border: `1px solid ${palette.border}`, boxShadow: '0 1px 6px rgba(15,23,42,0.12)', borderRadius: 8 }} formatter={(value) => Number(value).toLocaleString()} />
               <Bar dataKey="total_bytes" radius={[6, 6, 0, 0]}>
                 {topTalkers.map((_, idx) => (
                   <Cell key={idx} fill={idx % 2 === 0 ? palette.cyan : palette.purple} />
@@ -298,7 +298,7 @@ const Dashboard: React.FC = () => {
       <section style={{ ...cardStyle, padding: 16 }}>
         <h3 style={{ margin: 0, marginBottom: 12, color: palette.text, fontSize: 15, fontWeight: 600 }}>Traffic Timeline</h3>
         <ResponsiveContainer width="100%" height={320}>
-          <AreaChart data={timeline} margin={{ top: 4, right: 12, left: 0, bottom: 24 }}>
+          <AreaChart accessibilityLayer={false} data={timeline} margin={{ top: 4, right: 12, left: 0, bottom: 24 }}>
             <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
             <XAxis dataKey="time" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
             <YAxis stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
@@ -314,7 +314,7 @@ const Dashboard: React.FC = () => {
         <section style={{ ...cardStyle, padding: 16, minHeight: 320 }}>
           <h3 style={{ margin: 0, marginBottom: 12, color: palette.text, fontSize: 15, fontWeight: 600 }}>Threat Score Distribution</h3>
           <ResponsiveContainer width="100%" height={270}>
-            <BarChart data={scoreDistribution} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+            <BarChart accessibilityLayer={false} data={scoreDistribution} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid stroke={palette.border} strokeDasharray="3 3" />
               <XAxis dataKey="range" stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />
               <YAxis stroke={palette.axis} tick={{ fill: palette.axis, fontSize: 11 }} />

@@ -17,6 +17,8 @@ import { format, parseISO } from 'date-fns';
 import type { ChartTheme, ThreatTimelinePoint } from '../../types';
 import { defaultChartTheme } from '../../data/mockData';
 
+const severityOrder = ['critical', 'high', 'medium', 'low', 'info'];
+
 export interface ThreatTimelineProps {
   data: ThreatTimelinePoint[];
   theme?: ChartTheme;
@@ -52,6 +54,7 @@ export const ThreatTimeline: React.FC<ThreatTimelineProps> = ({
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart
+        accessibilityLayer={false}
         data={formatted}
         margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
       >
@@ -74,6 +77,7 @@ export const ThreatTimeline: React.FC<ThreatTimelineProps> = ({
           allowDecimals={false}
         />
         <Tooltip
+          itemSorter={({ dataKey }) => severityOrder.findIndex((severity) => severity === dataKey)}
           contentStyle={{
             backgroundColor: theme.colors.surface,
             border: `1px solid ${theme.colors.gridLine}`,
@@ -85,6 +89,7 @@ export const ThreatTimeline: React.FC<ThreatTimelineProps> = ({
         />
         {showLegend && (
           <Legend
+            itemSorter={({ dataKey }) => severityOrder.findIndex((severity) => severity === dataKey)}
             wrapperStyle={{ fontSize: theme.fonts.sizeSmall, color: theme.colors.textSecondary }}
           />
         )}

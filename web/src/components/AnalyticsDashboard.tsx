@@ -107,7 +107,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
           <h3 className="text-sm text-slate-700 mb-3">Protocol Breakdown</h3>
           <ResponsiveContainer width="100%" height="90%">
-            <BarChart layout="vertical" data={protocols.slice(0, 8)}>
+            <BarChart accessibilityLayer={false} layout="vertical" data={protocols.slice(0, 8)}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis type="number" stroke={chartTheme.text} />
               <YAxis type="category" dataKey="protocol" stroke={chartTheme.text} />
@@ -120,12 +120,24 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
           <h3 className="text-sm text-slate-700 mb-3">Top Talkers (click to filter)</h3>
           <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={topTalkers} onClick={(state) => state?.activePayload?.[0] && setIpFilter(state.activePayload[0].payload.ip)}>
+            <BarChart accessibilityLayer={false} data={topTalkers}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis dataKey="ip" stroke={chartTheme.text} tick={{ fontSize: 10 }} angle={-25} textAnchor="end" height={50} />
               <YAxis stroke={chartTheme.text} tickFormatter={formatBytes} width={80} />
               <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipText} cursor={barCursor} />
-              <Bar dataKey="total_bytes" fill={chartTheme.cyan} radius={[6, 6, 0, 0]} />
+              {/* Recharts 3 builds a chart-level click from throttled hover state, so a tap or a
+                  fast click can miss or pick the previous bar. A Bar click reads its own row, and
+                  the transparent background keeps the full column clickable for small bars. */}
+              <Bar
+                dataKey="total_bytes"
+                fill={chartTheme.cyan}
+                radius={[6, 6, 0, 0]}
+                background={{ fill: 'transparent' }}
+                onClick={(entry) => {
+                  const ip = (entry.payload as TopTalker | undefined)?.ip;
+                  if (ip) setIpFilter(ip);
+                }}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -134,7 +146,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
       <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-80">
         <h3 className="text-sm text-slate-700 mb-3">Traffic Timeline</h3>
         <ResponsiveContainer width="100%" height="90%">
-          <AreaChart data={timeline}>
+          <AreaChart accessibilityLayer={false} data={timeline}>
             <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
             <XAxis dataKey="time" stroke={chartTheme.text} tick={{ fontSize: 10 }} tickFormatter={formatTimelineTick} />
             <YAxis stroke={chartTheme.text} />
@@ -149,7 +161,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
           <h3 className="text-sm text-slate-700 mb-3">Threat Score Distribution</h3>
           <ResponsiveContainer width="100%" height="90%">
-            <BarChart data={scoreDist}>
+            <BarChart accessibilityLayer={false} data={scoreDist}>
               <CartesianGrid stroke={chartTheme.grid} strokeDasharray="3 3" />
               <XAxis dataKey="range" stroke={chartTheme.text} />
               <YAxis stroke={chartTheme.text} />
@@ -162,7 +174,7 @@ const AnalyticsDashboard: React.FC<{ className?: string }> = ({ className = '' }
         <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-4 h-72">
           <h3 className="text-sm text-slate-700 mb-3">MITRE Coverage Radar</h3>
           <ResponsiveContainer width="100%" height="90%">
-            <RadarChart data={mitreCoverage}>
+            <RadarChart accessibilityLayer={false} data={mitreCoverage}>
               <PolarGrid stroke={chartTheme.grid} />
               <PolarAngleAxis dataKey="tactic" stroke={chartTheme.text} />
               <PolarRadiusAxis stroke={chartTheme.text} />

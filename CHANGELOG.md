@@ -39,6 +39,7 @@ All notable changes to Vervet are documented here. This project adheres to
   lists each rejected file under `skipped`.
 
 ### Changed
+- Upgrade Recharts to 3.x.
 - Migrate frontend linting to ESLint 10 flat config.
 - Run frontend and MCP CI on Node 22, matching the Docker frontend stage.
 - Install pytest and pytest-asyncio only when using the test requirements.
