@@ -22,6 +22,8 @@ Every agent-written review comment and review summary on Solomon's behalf also i
 - `docs/` contains architecture, configuration, and feature documentation.
 - `Dockerfile` builds the frontend and packages it with the API.
 
+For build, test, layout, and safety context, see [Worker context](docs/agent-context.md).
+
 The backend uses Python 3.12, matching the Docker image and CI configuration. Frontend and MCP CI use Node 22. Run the following commands from the repository root.
 
 ## Verification
