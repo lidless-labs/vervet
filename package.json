@@ -25,14 +25,14 @@
     "@tanstack/react-query": "^5.108.4",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.88.0",
-    "react": "^18.2.0",
+    "react": "^19.3.1",
     "react-dom": "^18.2.0",
     "react-router-dom": "7.18.7",
     "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/react": "^18.2.48",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^18.2.18",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.7.1",
