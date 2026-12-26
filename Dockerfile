@@ -5,7 +5,7 @@ COPY package*.json ./
 COPY web/ ./web/
 RUN npm ci && npm run build
 
-FROM python:3.12-slim-bookworm AS python-build
+FROM python:3.15-slim-bookworm AS python-build
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential pkg-config libcairo2-dev && \
     rm -rf /var/lib/apt/lists/*
@@ -13,7 +13,7 @@ WORKDIR /build
 COPY requirements.txt ./
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15-slim-bookworm AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends libcairo2 && \
     rm -rf /var/lib/apt/lists/* && \
     groupadd --gid 10001 vervet && \
